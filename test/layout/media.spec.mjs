@@ -224,6 +224,31 @@ test("the gear changes playback speed inside the compact vessel review", async (
   await expect(video).toHaveJSProperty("paused", true);
 });
 
+test("a late restart after a speed change respects Pause and allows explicit replay", async ({ page, hasTouch }) => {
+  await page.setViewportSize({ width: 320, height: 740 });
+  await open(page, meridian);
+  const frame = page.locator(overview);
+  const video = frame.locator("video");
+  const activate = item => hasTouch ? item.tap() : item.click();
+  await activate(frame.getByRole("button", { name: "Смотреть видео" }));
+  await expectPlaying(video);
+  await activate(frame.getByRole("button", { name: "Настройки видео" }));
+  // Reproduce the late play event seen in WebKit after a playback rate change.
+  await video.evaluate(el => {
+    el.addEventListener("pause", () => {
+      el.addEventListener("play", () => { el.dataset.restarted = "true"; }, { once: true });
+      void el.play().catch(() => {});
+    }, { once: true });
+  });
+  await frame.getByRole("combobox", { name: "Скорость" }).selectOption("1.5");
+  await activate(frame.getByRole("button", { name: "Пауза" }));
+  await expect(video).toHaveAttribute("data-restarted", "true");
+  await expect(video).toHaveJSProperty("paused", true);
+  const at = await video.evaluate(el => el.currentTime);
+  await activate(frame.getByRole("button", { name: "Воспроизвести" }));
+  await expect.poll(() => video.evaluate(el => el.paused ? 0 : el.currentTime)).toBeGreaterThan(at + 0.2);
+});
+
 test("compact reviews can open in the system player", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await open(page, meridian);
