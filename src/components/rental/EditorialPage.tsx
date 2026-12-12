@@ -2,7 +2,7 @@ import Link from "next/link";
 import { type EditorialCard, type EditorialSection } from "@/data/editorial";
 import { interfaceText, localized, type Language } from "@/data/locale";
 import { readMediaSettings, editorialContent } from "@/lib/content";
-import { cruiseTeaser } from "@/lib/cruise-teaser";
+import { descriptionTeaser, isLongDescription } from "@/lib/editorial-copy";
 import { EnquireButton } from "../EnquireButton";
 import { ExternalMedia } from "../ExternalMedia";
 import { MediaCarousel } from "../MediaCarousel";
@@ -66,12 +66,12 @@ export async function EditorialPage({ section, language, slug }: { section: Edit
       />
       <div className="interior-content editorial">
         {selected ? (
-          <article className="editorial-feature">
+          <article className="editorial-feature" data-long-copy={isLongDescription(selected.description[language], language) || undefined}>
             {hasRouteMedia ? routeMedia(selected, true)
               : gallery || <Photo src={selected.image} label={selected.name[language]} sizes="(max-width: 860px) 94vw, 60vw" priority />}
             <div className="editorial-feature__body">
               {selected.duration && <p className="kicker">{selected.duration[language]}</p>}
-              <p>{selected.description[language]}</p>
+              <p className="editorial-description">{selected.description[language]}</p>
               <ProgramTerms item={selected} language={language} />
               <div className="editorial-actions">
                 {selected.menu && <a className="plain-link" href={selected.menu} download>{labels.menu} ↓</a>}
@@ -81,7 +81,7 @@ export async function EditorialPage({ section, language, slug }: { section: Edit
             </div>
           </article>
         ) : (
-          <ul className={section === "cruises" ? "editorial-list editorial-list--cruises" : "editorial-list"}>
+          <ul className="editorial-list">
             {collection.items.map((item, index) => (
               <li key={item.slug}>
                 <article className="editorial-feature">
@@ -91,7 +91,7 @@ export async function EditorialPage({ section, language, slug }: { section: Edit
                   <div className="editorial-feature__body">
                     {item.duration && <p className="kicker">{item.duration[language]}</p>}
                     <h2>{item.name[language]}</h2>
-                    <p>{section === "cruises" ? cruiseTeaser(item.description[language], language) : item.description[language]}</p>
+                    <p>{descriptionTeaser(item.description[language], language)}</p>
                     <div className="editorial-actions">
                       <Link href={`${path}/${item.slug}`} className="link-arrow">{labels.details} →</Link>
                       {item.menu && <a className="plain-link" href={item.menu} download>{labels.menu} ↓</a>}

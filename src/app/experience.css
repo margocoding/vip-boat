@@ -582,7 +582,7 @@ button.featured__feedback { min-height: 44px; cursor: pointer; }
 .vessel-actions button[aria-pressed="true"], .saved-vessels button[aria-pressed="true"] { background: var(--bg); color: var(--accent-hover); }
 .tile:not(:has(.tile__photo)) { background: #245861; }
 .vessel-detail__body { display: grid; grid-template-columns: minmax(0, 2fr) minmax(220px, 1fr); gap: clamp(22px, 5vw, 65px); margin-top: clamp(32px, 4vw, 60px); }
-.vessel-detail__body > section > p { margin: 12px 0 16px; max-width: 660px; }
+.vessel-detail__body > section > p { margin: 12px 0 16px; max-width: 660px; overflow-wrap: anywhere; }
 .vessel-detail__body .fleet-card__specs { max-width: 500px; }
 .vessel-detail__body > section:has(> .vessel-facts) { container-type: inline-size; }
 .vessel-facts { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0 clamp(16px, 3vw, 36px); margin: 20px 0 16px; }
@@ -862,12 +862,13 @@ body:has(.estimate-drawer[open], .vessel-tour[open], .vessel-lightbox[open], .ca
 .catering-partners .cards { margin-top: 20px; }
 .catering-partners > p { margin-top: 12px; }
 .catering-partners > .btn { margin-top: 20px; }
-.partner-preview { height: 100%; background: var(--bg); }
+.partner-preview { display: flex; flex-direction: column; height: 100%; background: var(--bg); overflow-wrap: anywhere; }
 .partner-preview > a { display: block; }
 .partner-preview .photo { aspect-ratio: 16 / 10; }
-.partner-preview__body { padding: clamp(14px, 2vw, 24px); }
+.partner-preview__body { display: flex; flex: 1; flex-direction: column; align-items: flex-start; padding: clamp(14px, 2vw, 24px); }
 .partner-preview h3 { font: 400 clamp(25px, 3vw, 33px)/1.1 var(--serif); }
-.partner-preview p { margin: 8px 0 12px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+.partner-preview p { margin: 8px 0 20px; }
+.partner-preview .link-arrow { margin-top: auto; }
 .partner-note { background: var(--bg); }
 .social-videos { display: grid; align-items: center; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; padding: clamp(28px, 5vw, 72px) var(--pad); background: var(--bg); }
 .social-videos > div:only-child { grid-column: 1 / -1; }

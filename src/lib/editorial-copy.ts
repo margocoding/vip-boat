@@ -1,8 +1,15 @@
 import type { Language } from "../data/locale.ts";
 
-export function cruiseTeaser(description: string, language: Language) {
+const teaserLimit = (language: Language) => language === "zh" ? 80 : 160;
+
+// Длинное описание на странице программы обтекает фото и продолжается под ним.
+export function isLongDescription(description: string, language: Language) {
+  return description.trim().length > 2 * teaserLimit(language);
+}
+
+export function descriptionTeaser(description: string, language: Language) {
   const text = description.trim().replace(/\s+/gu, " ");
-  const limit = language === "zh" ? 80 : 160;
+  const limit = teaserLimit(language);
   if (text.length <= limit) return text;
 
   // По возможности заканчиваем анонс целым предложением.

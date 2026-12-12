@@ -2,6 +2,7 @@ import { expect, test as setup } from "@playwright/test";
 import sharp from "sharp";
 import { fileURLToPath } from "node:url";
 import { ladogaStory } from "./cruise-copy.mjs";
+import { programStory } from "./program-copy.mjs";
 
 setup.use({ httpCredentials: { username: "admin", password: process.env.VIP_BOAT_ADMIN_PASSWORD } });
 
@@ -27,12 +28,16 @@ setup("save replacement media through the local admin", async ({ page, request }
   // Warm pages that also show California before the editor changes its video.
   for (const path of ["/", "/arenda-yachty/meridian-381"]) expect((await request.get(path)).ok()).toBe(true);
   await save("?boat=kalifornia-62", "#boats", { previewVideo: square, video: "/layout-fixtures/square.webm" });
-  await save("?partner=vi-group", "#partners", { video: portrait });
+  await save("?partner=vi-group", "#partners", { video: portrait, description: programStory });
   await save("?partner=eva-catering", "#partners", { video: rutube });
+  await save("?section=landing", "#landing", { saleText: programStory });
   await save("?section=media", "#media", { social: square, cruiseVideo: "/media/showcase/meridian-preview.mp4" });
   for (const path of ["/cruises/sankt-peterburg-moskva", "/routes/finskiy-zaliv"])
     expect((await request.get(path)).ok()).toBe(true);
-  await save("?section=routes&id=finskiy-zaliv", "#routes", { video: square, routeMap: "venice" });
+  await save("?section=routes&id=finskiy-zaliv", "#routes", { video: square, routeMap: "venice", "description.ru": programStory });
+  await save("?section=catering&id=furshet", "#catering", { "description.ru": programStory });
+  await page.goto("/admin?section=catering&id=furshet");
+  await expect(page.locator('#catering textarea[name="description.ru"]')).toHaveValue(programStory);
   await save("?section=cruises&id=ladoga", "#cruises", { "description.ru": ladogaStory });
   await page.goto("/admin?section=cruises&id=ladoga");
   await expect(page.locator('#cruises textarea[name="description.ru"]')).toHaveValue(ladogaStory);
