@@ -2,6 +2,7 @@ import Link from "next/link";
 import { type EditorialCard, type EditorialSection } from "@/data/editorial";
 import { interfaceText, localized, type Language } from "@/data/locale";
 import { readMediaSettings, editorialContent } from "@/lib/content";
+import { cruiseTeaser } from "@/lib/cruise-teaser";
 import { EnquireButton } from "../EnquireButton";
 import { ExternalMedia } from "../ExternalMedia";
 import { MediaCarousel } from "../MediaCarousel";
@@ -80,7 +81,7 @@ export async function EditorialPage({ section, language, slug }: { section: Edit
             </div>
           </article>
         ) : (
-          <ul className="editorial-list">
+          <ul className={section === "cruises" ? "editorial-list editorial-list--cruises" : "editorial-list"}>
             {collection.items.map((item, index) => (
               <li key={item.slug}>
                 <article className="editorial-feature">
@@ -90,7 +91,7 @@ export async function EditorialPage({ section, language, slug }: { section: Edit
                   <div className="editorial-feature__body">
                     {item.duration && <p className="kicker">{item.duration[language]}</p>}
                     <h2>{item.name[language]}</h2>
-                    <p>{item.description[language]}</p>
+                    <p>{section === "cruises" ? cruiseTeaser(item.description[language], language) : item.description[language]}</p>
                     <div className="editorial-actions">
                       <Link href={`${path}/${item.slug}`} className="link-arrow">{labels.details} →</Link>
                       {item.menu && <a className="plain-link" href={item.menu} download>{labels.menu} ↓</a>}

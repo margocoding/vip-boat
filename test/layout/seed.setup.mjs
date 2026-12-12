@@ -1,6 +1,7 @@
 import { expect, test as setup } from "@playwright/test";
 import sharp from "sharp";
 import { fileURLToPath } from "node:url";
+import { ladogaStory } from "./cruise-copy.mjs";
 
 setup.use({ httpCredentials: { username: "admin", password: process.env.VIP_BOAT_ADMIN_PASSWORD } });
 
@@ -32,6 +33,9 @@ setup("save replacement media through the local admin", async ({ page, request }
   for (const path of ["/cruises/sankt-peterburg-moskva", "/routes/finskiy-zaliv"])
     expect((await request.get(path)).ok()).toBe(true);
   await save("?section=routes&id=finskiy-zaliv", "#routes", { video: square, routeMap: "venice" });
+  await save("?section=cruises&id=ladoga", "#cruises", { "description.ru": ladogaStory });
+  await page.goto("/admin?section=cruises&id=ladoga");
+  await expect(page.locator('#cruises textarea[name="description.ru"]')).toHaveValue(ladogaStory);
   await save("?section=cruises&id=sankt-peterburg-moskva", "#cruises", {
     placePhotos: "routes\ncruise-moscow", galleryPhotos: "reason-marina\nazimut-62",
     "galleryTitle.ru": "Достопримечательности Петербурга", cabinTour: "https://example.invalid/cabin-tour",
