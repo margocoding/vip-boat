@@ -142,7 +142,11 @@ export async function verifyChat({ base, password, provider, smtpMessages, resta
     await admin.getByRole("button", { name: "Вернуть ИИ" }).click();
     await expect(admin.getByText("Диалог ведёт ИИ")).toBeVisible();
     await expect(draft).toBeVisible();
-    assertChatContext(provider, latest, prompt, 25, { path: currentPage, guests: 10 });
+    const selection = assertChatContext(provider, latest, prompt, 25, { path: currentPage, name: "Яхта Jocore A", guests: 10 });
+    const history = provider.calls.find(call => call.last === latest).messages;
+    assert.ok(history.some(message => message.role === "user" && message.content === first));
+    assert.equal(selection.details[0].path, "/arenda-teplohoda/odissey");
+    assert.equal(selection.details[0].guests, 25);
     const pending = await details();
     assert.equal(pending.source, "/arenda-yachty/meridian-381");
     assert.ok(pending.draft.sendAt - pending.now > 3500 && pending.draft.sendAt - pending.now <= 7000);
@@ -170,7 +174,11 @@ export async function verifyChat({ base, password, provider, smtpMessages, resta
     const protocols = ["vipboat-chat", ticket];
     await assert.rejects(openSocket(url, ["vipboat-chat"], base), /403/);
     await assert.rejects(openSocket(url, protocols, "https://example.invalid"), /403/);
-    const socket = await openSocket(url, protocols, base);
+    const connections = await Promise.allSettled([openSocket(url, protocols, base), openSocket(url, protocols, base)]);
+    const opened = connections.filter(result => result.status === "fulfilled");
+    assert.equal(opened.length, 1);
+    assert.match(connections.find(result => result.status === "rejected").reason.message, /403/);
+    const socket = opened[0].value;
     const resend = { id: randomUUID(), body: "Когда вы ответите?", accepted: true, source: "/" };
     try {
       assert.equal((await command(socket, resend)).type, "ack");

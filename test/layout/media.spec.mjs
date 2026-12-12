@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { changeFrame, swipeFrame } from "./carousel.mjs";
 
 const meridian = "/arenda-yachty/meridian-381";
 const moulin = "/arenda-catera/moulin-rouge";
@@ -84,9 +85,7 @@ for (const placement of placements) {
       await frame.getByRole("button", { name: /^Смотреть видео ·/ }).tap();
       playerFrame = frame.getByRole("dialog").locator(".card-media-dialog__player");
     } else {
-      if (placement.carousel) {
-        await frame.getByRole("button", { name: "Предыдущий кадр" }).press("Enter");
-      }
+      if (placement.carousel) await changeFrame(frame, isMobile, -1);
       const play = placement.cover ? "Включить видео" : "Смотреть видео";
       await frame.getByRole("button", { name: play, exact: true }).click();
     }
@@ -97,9 +96,24 @@ for (const placement of placements) {
     await expectSameSize(frame, before);
     await expectPageFits(page);
     if (placement.name === "home page") {
-      await page.setViewportSize({ width: 551, height: 800 });
-      await expectPlayerFits(frame);
-      await expectPageFits(page);
+      const original = page.viewportSize();
+      for (const viewport of [{ width: 551, height: 800 }, original]) {
+        await page.setViewportSize(viewport);
+        // WebKit меняет innerWidth до применения медиазапросов и отрисовки маски.
+        await page.waitForFunction(width => matchMedia("(width: " + width + "px)").matches, viewport.width);
+        await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+        await expectPlayerFits(frame);
+        await expectPageFits(page);
+        const logo = await page.locator(".header-logo").evaluate(el => {
+          const glyph = el.querySelector("#vip-boat-glyphs");
+          return {
+            glyph: getComputedStyle(glyph).fontSize, label: getComputedStyle(el).fontSize,
+            textWidth: glyph.getComputedTextLength(), available: el.clientWidth,
+          };
+        });
+        expect(logo.glyph).toBe(logo.label);
+        expect(logo.textWidth).toBeLessThanOrEqual(logo.available);
+      }
     }
 
     if (placement.cover) {
@@ -108,7 +122,7 @@ for (const placement of placements) {
     }
     if (placement.carousel) {
       if (opensDialog) await frame.getByRole("button", { name: "Закрыть" }).tap();
-      else await frame.getByRole("button", { name: "Следующий кадр" }).click();
+      else await changeFrame(frame, isMobile);
       await expect(video).toHaveCount(0);
       await expectSameSize(frame, before);
     }
@@ -210,6 +224,31 @@ test("the gear changes playback speed inside the compact vessel review", async (
   await expect(video).toHaveJSProperty("paused", true);
 });
 
+test("a late restart after a speed change respects Pause and allows explicit replay", async ({ page, hasTouch }) => {
+  await page.setViewportSize({ width: 320, height: 740 });
+  await open(page, meridian);
+  const frame = page.locator(overview);
+  const video = frame.locator("video");
+  const activate = item => hasTouch ? item.tap() : item.click();
+  await activate(frame.getByRole("button", { name: "Смотреть видео" }));
+  await expectPlaying(video);
+  await activate(frame.getByRole("button", { name: "Настройки видео" }));
+  // Reproduce the late play event seen in WebKit after a playback rate change.
+  await video.evaluate(el => {
+    el.addEventListener("pause", () => {
+      el.addEventListener("play", () => { el.dataset.restarted = "true"; }, { once: true });
+      void el.play().catch(() => {});
+    }, { once: true });
+  });
+  await frame.getByRole("combobox", { name: "Скорость" }).selectOption("1.5");
+  await activate(frame.getByRole("button", { name: "Пауза" }));
+  await expect(video).toHaveAttribute("data-restarted", "true");
+  await expect(video).toHaveJSProperty("paused", true);
+  const at = await video.evaluate(el => el.currentTime);
+  await activate(frame.getByRole("button", { name: "Воспроизвести" }));
+  await expect.poll(() => video.evaluate(el => el.paused ? 0 : el.currentTime)).toBeGreaterThan(at + 0.2);
+});
+
 test("compact reviews can open in the system player", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await open(page, meridian);
@@ -290,7 +329,7 @@ for (const { name, url, selector, embed, carousel } of [
   { name: "RuTube pier", url: moulin, selector: pier, embed: rutube },
   { name: "RuTube carousel", url: "/catering/partners/eva-catering", selector: ".editorial-carousel", embed: rutube, carousel: true },
 ]) {
-  test(name + " fits after a link replacement", async ({ page }) => {
+  test(name + " fits after a link replacement", async ({ page, isMobile }) => {
     // The provider page is external. Exercise the real saved URL, iframe and hit target offline.
     await page.route(url => url.href === embed, route => route.fulfill({
       contentType: "text/html", body: "<button onclick='this.textContent=\"Playing\"'>Play</button>",
@@ -298,7 +337,7 @@ for (const { name, url, selector, embed, carousel } of [
     await open(page, url);
     const frame = page.locator(selector);
     const before = await frame.boundingBox();
-    if (carousel) await frame.getByRole("button", { name: "Предыдущий кадр" }).click();
+    if (carousel) await changeFrame(frame, isMobile, -1);
     await frame.getByRole("button", { name: "Смотреть видео" }).click();
     await expect(frame.locator("iframe")).toHaveAttribute("src", embed);
     const button = frame.frameLocator("iframe").getByRole("button");
@@ -316,7 +355,7 @@ for (const { name, url, selector, embed, carousel } of [
             await new Promise(resolve => { window.finishPhotoAfterVideo = resolve; });
         };
       });
-      await frame.getByRole("button", { name: "Следующий кадр" }).click();
+      await changeFrame(frame, isMobile);
       await page.waitForFunction(() => typeof window.finishPhotoAfterVideo === "function");
       await expect(frame.locator("iframe")).toHaveCount(0);
       await page.evaluate(() => window.finishPhotoAfterVideo());
@@ -381,34 +420,27 @@ test("touch drags keep a playing video selected and still advance photos", async
   test.skip(!isMobile, "Touch gesture");
   await open(page, "/catering/partners/vi-group");
   const carousel = page.locator(".editorial-carousel");
-  await carousel.getByRole("button", { name: "Предыдущий кадр" }).click();
+  await changeFrame(carousel, isMobile, -1);
   await carousel.getByRole("button", { name: "Смотреть видео" }).click();
   const video = carousel.locator("video");
   await expectPlaying(video);
-  async function swipeLeft(target) {
-    await target.evaluate(el => {
-      for (const [type, x] of [["touchstart", 120], ["touchend", 40]]) {
-        const event = new Event(type, { bubbles: true });
-        const point = { clientX: x, clientY: 70 };
-        Object.assign(event, { touches: type === "touchstart" ? [point] : [], changedTouches: [point] });
-        el.dispatchEvent(event);
-      }
-    });
-  }
-  await swipeLeft(video);
+  await swipeFrame(video);
   await expect(video).toBeVisible();
   const seek = carousel.getByRole("slider", { name: "Перемотка" });
   if (await seek.count()) {
-    await swipeLeft(seek);
+    await swipeFrame(seek);
     await expect(video).toBeVisible();
     await carousel.getByRole("button", { name: "Настройки видео" }).tap();
-    await swipeLeft(carousel.getByRole("group", { name: "Настройки видео" }));
+    await swipeFrame(carousel.getByRole("group", { name: "Настройки видео" }));
     await expect(video).toBeVisible();
   }
-  await carousel.getByRole("button", { name: "Следующий кадр" }).click();
+  const strip = carousel.locator(".media-carousel__controls");
+  await expect(strip.locator(".carousel-arrow:visible")).toHaveCount(2);
+  expect((await strip.boundingBox()).height).toBeGreaterThanOrEqual(44);
+  await swipeFrame(strip.locator(".carousel-position"));
   await expect(video).toHaveCount(0);
   const position = carousel.locator(".carousel-position");
   await expect(position).toHaveText(/^1 \/ /);
-  await swipeLeft(carousel.locator(".media-carousel__frame img").first());
+  await swipeFrame(carousel.locator(".media-carousel__frame img").first());
   await expect(position).toHaveText(/^2 \/ /);
 });

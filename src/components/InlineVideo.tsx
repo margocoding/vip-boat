@@ -51,9 +51,12 @@ export function InlineVideo({ player, src, standby = false, title, language, onR
   const panel = useRef<HTMLDivElement>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const queuedSeek = useRef<number | null>(null);
+  const speedTransition = useRef<{ until: number; paused: boolean } | null>(null);
   const compact = narrow && !fullscreen;
   const copy = labels[language];
   const separateUrl = position >= 1 && !src.includes("#") ? src + "#t=" + Math.floor(position) : src;
+  useLayoutEffect(() => { speedTransition.current = null; }, [compact, src]);
+
   useLayoutEffect(() => {
     const video = player.current;
     if (!standby && video && video.getAttribute("src") !== src) video.src = src;
@@ -127,14 +130,23 @@ export function InlineVideo({ player, src, standby = false, title, language, onR
   function togglePlayback() {
     const video = player.current;
     if (!video) return;
-    if (!video.paused) { video.pause(); return; }
+    if (!video.paused) {
+      if (speedTransition.current) speedTransition.current.paused = true;
+      video.pause();
+      return;
+    }
+    speedTransition.current = null;
     void video.play().catch((error: DOMException) => {
       if (player.current === video && error.name !== "NotAllowedError" && error.name !== "AbortError") onError();
     });
   }
 
   function syncPlayback() {
-    setPaused(player.current?.paused ?? true);
+    const video = player.current;
+    const transition = speedTransition.current;
+    // WebKit can restart playback after a rate change even if Pause was pressed meanwhile.
+    if (video && !video.paused && transition?.paused && performance.now() < transition.until) video.pause();
+    setPaused(video?.paused ?? true);
   }
 
   function seek(seconds: number) {
@@ -162,6 +174,7 @@ export function InlineVideo({ player, src, standby = false, title, language, onR
   function changeSpeed(rate: number) {
     const video = player.current;
     if (!video) return;
+    speedTransition.current = { until: performance.now() + 1000, paused: video.paused };
     video.playbackRate = rate;
     setSpeed(video.playbackRate);
   }

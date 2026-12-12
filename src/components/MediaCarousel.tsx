@@ -12,17 +12,18 @@ const interval = 5500;
 const photoTimeout = 12000;
 type Slide = { index: number; key: string; external?: boolean };
 
-export function MediaCarousel({ frames, label, language = "ru", autoplay = false, pauseOnHover = true, initialIndex = 0, hoverIndex, className = "", backgroundVideos, fallback }: {
+export function MediaCarousel({ frames, label, language = "ru", autoplay = false, pauseOnHover = true, initialIndex = 0, onSlideChange, className = "", backgroundVideos, fallback, showLoading = true }: {
   frames: ReactNode[];
   label: string;
   language?: Language;
   autoplay?: boolean;
   pauseOnHover?: boolean;
   initialIndex?: number;
-  hoverIndex?: number;
+  onSlideChange?: (index: number) => void;
   className?: string;
   backgroundVideos?: (string | null)[];
   fallback?: ReactNode;
+  showLoading?: boolean;
 }) {
   const [index, setIndex] = useState(initialIndex);
   const [attempt, setAttempt] = useState(0);
@@ -32,7 +33,6 @@ export function MediaCarousel({ frames, label, language = "ru", autoplay = false
   const [boot, setBoot] = useState(true);
   const [rotation, setRotation] = useState<"auto" | "stopped" | "requested">("auto");
   const [hovered, setHovered] = useState(false);
-  const [previewing, setPreviewing] = useState(false);
   const [reduced, setReduced] = useState(true);
   const [saveData, setSaveData] = useState(false);
   const [clipIssue, setClipIssue] = useState<{ key: string; failed: boolean } | null>(null);
@@ -44,7 +44,7 @@ export function MediaCarousel({ frames, label, language = "ru", autoplay = false
   const pointerAction = useRef<"requested" | "stopped" | null>(null);
   const copy = labels[language];
   const count = frames.length;
-  const target = Math.max(0, Math.min(count - 1, previewing && index === 0 ? hoverIndex ?? index : index));
+  const target = Math.max(0, Math.min(count - 1, index));
   const content = frames[target];
   const key = `${target}:${isValidElement(content) ? content.key ?? "" : ""}:${attempt}`;
   const pending = ready?.key !== key;
@@ -53,13 +53,15 @@ export function MediaCarousel({ frames, label, language = "ru", autoplay = false
   const failed = failure === key;
   const clip = backgroundVideos?.[target];
   const issue = clipIssue?.key === key ? clipIssue : null;
-  const loadOnRequest = Boolean(previous) || index !== initialIndex || previewing || attempt > 0;
+  const loadOnRequest = Boolean(previous) || index !== initialIndex || attempt > 0;
   const waitingForPhoto = loadOnRequest || visible === true;
   const stopped = rotation === "stopped";
   const manualClip = Boolean(clip) && (Boolean(issue) || ((reduced || saveData) && rotation !== "requested"));
   const offerPlay = stopped || manualClip;
   const playing = autoplay && count > 1 && visible === true && !reduced && !stopped &&
     (!hovered || rotation === "requested") && !pending && !failed;
+
+  useLayoutEffect(() => { onSlideChange?.(displayed); }, [displayed, onSlideChange]);
 
   useLayoutEffect(() => {
     if (!backgroundVideos) return;
@@ -86,8 +88,10 @@ export function MediaCarousel({ frames, label, language = "ru", autoplay = false
       setFailure(key);
       if (clip) setReady({ index: target, key });
     };
-    const check = () => {
+    const check = (event?: Event) => {
       if (decoding || !current() || images.some(img => !img.complete)) return;
+      // В WebKit у отложенного фото complete бывает true ещё до выбора источника из srcset.
+      if (event?.type !== "error" && images.some(img => img.loading === "lazy" && !img.currentSrc)) return;
       if (images.some(img => !img.naturalWidth)) { rejected(); return; }
       decoding = true;
       const sources = images.map(img => img.currentSrc);
@@ -171,11 +175,9 @@ export function MediaCarousel({ frames, label, language = "ru", autoplay = false
   }, []);
 
   function step(direction: number) {
-    const from = previewing && index === 0 ? displayed : target;
     setFailure(null);
     setClipIssue(null);
-    setPreviewing(false);
-    setIndex((from + direction + count) % count);
+    setIndex((target + direction + count) % count);
   }
 
   if (!count) return null;
@@ -189,11 +191,9 @@ export function MediaCarousel({ frames, label, language = "ru", autoplay = false
           setHovered(true);
           if (!clip) setRotation(value => value === "requested" ? "auto" : value);
         }
-        if (hoverIndex !== undefined) setPreviewing(true);
       }}
       onPointerLeave={() => {
         if (autoplay && pauseOnHover) setHovered(false);
-        if (hoverIndex !== undefined) setPreviewing(false);
       }}
       onFocusCapture={event => {
         if (autoplay && !event.currentTarget.contains(event.relatedTarget)) setRotation("stopped");
@@ -201,7 +201,8 @@ export function MediaCarousel({ frames, label, language = "ru", autoplay = false
       onTouchStart={event => {
         const el = event.target instanceof Element ? event.target : null;
         const touch = event.touches[0];
-        finger.current = event.touches.length === 1 && el?.closest(".media-carousel__frame") && !el.closest("video, iframe, .video-controls, .video-settings")
+        finger.current = event.touches.length === 1 && el?.closest(".media-carousel__frame, .media-carousel__controls")
+          && !el.closest("video, iframe, .video-controls, .video-settings, .media-carousel__controls button")
           ? { x: touch.clientX, y: touch.clientY } : null;
       }}
       onTouchCancel={() => { finger.current = null; }}
@@ -238,7 +239,7 @@ export function MediaCarousel({ frames, label, language = "ru", autoplay = false
         </div>;
       })}
       {((failed && !clip) || (pending && loadOnRequest)) && (
-        <div className="media-carousel__feedback">
+        <div className={failed || showLoading ? "media-carousel__feedback" : "visually-hidden"}>
           <span role="status">{failed ? copy.error : copy.loading}</span>
           {failed && <button type="button" onClick={() => {
             root.current?.focus({ preventScroll: true });
@@ -256,7 +257,7 @@ export function MediaCarousel({ frames, label, language = "ru", autoplay = false
           </div>
           <button type="button" className="carousel-arrow" aria-label={copy.next} onClick={() => step(1)}>›</button></>}
           {autoplay && (
-            <button type="button" className="carousel-arrow carousel-autoplay-toggle" data-video={clip ? "" : undefined}
+            <button type="button" className="carousel-autoplay-toggle" data-video={clip ? "" : undefined}
               data-media-start={clip ? "" : undefined}
               aria-label={clip ? (offerPlay ? copy.videoPlay : copy.videoPause) : stopped ? copy.play : copy.pause}
               onPointerDown={() => { pointerAction.current = offerPlay ? "requested" : "stopped"; }}
