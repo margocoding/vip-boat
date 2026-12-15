@@ -77,6 +77,7 @@ test("the interior preview never changes the selected slide or the next arrow", 
 test("open decks are not labelled as cabins and deleted previews stay gone", async ({ page, isMobile }) => {
   test.skip(isMobile, "Mouse preview");
   await page.goto("/arenda-catera");
+  await expect(page.locator(".header-logo")).toHaveAttribute("data-cutout-ready", "");
   const nord = page.locator('[data-vessel="nord"]');
   await nord.locator(".card-cover").hover();
   await expect(nord.locator(".card-cover__interior[data-ready]")).toHaveText("На борту");
@@ -189,6 +190,78 @@ test("the card keeps the chosen photo and catalog position through gallery and v
   await expect(photos).toHaveText("Фото 3/15");
   await track.locator(".card-photo-slide").nth(2).getByRole("link").tap();
   await expect(page).toHaveURL(/\/arenda-yachty\/meridian-381$/);
+});
+
+test("the photo selected while offline recovers on reconnect without losing the swipe", async ({ page, context, browserName, isMobile }) => {
+  if (!isMobile) await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(catalog);
+  const card = page.locator(meridian);
+  const track = card.locator(".card-photo-track");
+  await track.evaluate(el => el.scrollIntoView({ block: "center", behavior: "instant" }));
+  await track.locator("img").first().evaluate(img => img.decode());
+  const top = await page.evaluate(() => scrollY);
+  await context.setOffline(true);
+  await expect.poll(() => page.evaluate(() => navigator.onLine)).toBe(false);
+  if (isMobile && browserName === "chromium") await swipe(page, track);
+  else await track.evaluate(el => el.scrollBy({ left: el.clientWidth, behavior: "instant" }));
+  const counter = card.locator(".card-media-action--photos");
+  const second = track.locator(".card-photo-slide").nth(1);
+  const retry = second.getByRole("button", { name: "Повторить" });
+  await expect(counter).toHaveText("Фото 2/15");
+  await expect(retry).toBeVisible();
+  await context.setOffline(false);
+  await expect.poll(() => second.locator("img").evaluate(img => img.complete && img.naturalWidth > 0)).toBe(true);
+  await expect(retry).toHaveCount(0);
+  await expect(counter).toHaveText("Фото 2/15");
+  await expect.poll(() => track.evaluate(el => Math.abs(el.scrollLeft - el.clientWidth))).toBeLessThan(1.5);
+  expect(Math.abs(top - await page.evaluate(() => scrollY))).toBeLessThanOrEqual(1);
+});
+
+test("returning from the compact gallery restores the cover even without an online event", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const photo = /\/media\/nord-\d+\.(?:webp|avif)$/;
+  await page.route(photo, route => route.abort());
+  await page.goto("/arenda-catera");
+  const card = page.locator('[data-vessel="nord"]');
+  const track = card.locator(".card-photo-track");
+  const photos = card.locator(".card-media-action--photos");
+  await track.scrollIntoViewIfNeeded();
+  await expect(track.getByRole("button", { name: "Повторить" })).toBeVisible();
+  await photos.click();
+  const dialog = card.getByRole("dialog");
+  const first = dialog.locator("li").first();
+  const retry = first.getByRole("button", { name: "Повторить" });
+  await expect(retry).toBeVisible();
+  await page.unroute(photo);
+  await retry.click();
+  await expect.poll(() => first.locator("img").evaluate(img => img.naturalWidth)).toBeGreaterThan(0);
+  await dialog.getByRole("button", { name: "Закрыть" }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect.poll(() => track.locator("img").first().evaluate(img => img.naturalWidth)).toBeGreaterThan(0);
+  await expect(photos).toHaveText("Фото 1/11");
+});
+
+test("reconnecting restores the open mobile gallery and the vessel cover together", async ({ page, context }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const photo = /\/media\/meridian-381-\d+\.(?:webp|avif)$/;
+  await page.route(photo, route => route.abort("internetdisconnected"));
+  await page.goto(catalog + "/meridian-381");
+  await expect(page.locator(".header-logo")).toHaveAttribute("data-cutout-ready", "");
+  const cover = page.locator(".vessel-gallery__cover .photo img").first();
+  await expect.poll(() => cover.evaluate(img => img.complete && !img.naturalWidth)).toBe(true);
+  await context.setOffline(true);
+  await page.locator(".vessel-gallery__all").click();
+  const first = page.locator(".vessel-lightbox__stack li").first();
+  const retry = first.getByRole("button", { name: "Повторить" });
+  await expect(retry).toBeVisible();
+  await page.unroute(photo);
+  await context.setOffline(false);
+  for (const image of [first.locator("img"), cover]) {
+    await expect.poll(() => image.evaluate(img => img.complete && img.naturalWidth > 0), { message: String(image) }).toBe(true);
+  }
+  await expect(retry).toHaveCount(0);
+  await expect(first).toBeInViewport();
+  await expect(page).toHaveURL(/#gallery$/);
 });
 
 test("the open gallery keeps the current photo when rotating between list and slides", async ({ page, isMobile, browserName }) => {

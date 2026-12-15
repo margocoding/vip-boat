@@ -1,8 +1,10 @@
 "use client";
 
+import { DialogClose } from "@/components/DialogControls";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import { interfaceText, type Language } from "@/data/locale";
+import type { Language } from "@/data/locale";
 import { MediaCarousel } from "../MediaCarousel";
+import { RetryablePhoto } from "../PhotoRecovery";
 
 type PhotoArea = "exterior" | "interior";
 type Group = "all" | PhotoArea;
@@ -70,7 +72,7 @@ function GalleryPhotos({ photos, initialIndex, label, language }: {
         initialIndex={slide} onSlideChange={index => { current.current = index; }}
         label={label} language={language} />}
       <ul className="vessel-lightbox__stack hidden" ref={stack} aria-label={label} tabIndex={0}>
-        {photos.map(photo => <li key={photo.asset}>{photo.frame}</li>)}
+        {photos.map(photo => <li key={photo.asset}><RetryablePhoto language={language}>{photo.frame}</RetryablePhoto></li>)}
       </ul>
     </>
   );
@@ -196,8 +198,7 @@ export function VesselGallery({ name, photos, previews, cover, galleryPreview, t
         onClose={() => { setSelection(null); opener.current?.focus({ preventScroll: true }); }}>
         <header className="vessel-lightbox__header flex justify-between items-center gap-3 border-b border-b-rule">
           <h2 id="vessel-lightbox-title">{name}</h2>
-          <button type="button" className="vessel-lightbox__close" aria-label={interfaceText[language].close}
-            onClick={dismiss} />
+          <DialogClose variant="gallery" language={language} onClose={dismiss} />
         </header>
         {selection && (
           <>

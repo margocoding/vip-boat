@@ -1,12 +1,14 @@
 "use client";
 
+import { DialogClose } from "@/components/DialogControls";
 import Link from "next/link";
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { flushSync } from "react-dom";
-import { interfaceText, type Language } from "@/data/locale";
+import type { Language } from "@/data/locale";
 import { ExternalMedia, type ExternalMediaHandle } from "../ExternalMedia";
 import { MediaCarousel } from "../MediaCarousel";
 import { Photo } from "../Photo";
+import { RetryablePhoto } from "../PhotoRecovery";
 
 const compactQuery = "(width < 768px), (hover: none) and (pointer: coarse)";
 const readViewport = () => matchMedia(compactQuery).matches;
@@ -132,7 +134,8 @@ function MobileCardMedia({ name, label, language, photos, video, slides, showTra
         setBrowsing(true);
       }}>
       {slides.map((slide, i) => <div key={i} className="card-photo-slide min-w-0 snap-start snap-always" aria-hidden={i !== current}>
-        {(i === current || (browsing && Math.abs(i - current) === 1)) && slide}
+        {(i === current || (browsing && Math.abs(i - current) === 1)) &&
+          <RetryablePhoto language={language} active={i === current && !panel}>{slide}</RetryablePhoto>}
       </div>)}
     </div>}
     {count > 0 && <button className="card-media-action card-media-action--photos" type="button" aria-haspopup="dialog"
@@ -150,14 +153,15 @@ function MobileCardMedia({ name, label, language, photos, video, slides, showTra
       }}>
       <header className="card-media-dialog__header flex flex-none items-center justify-between gap-2 py-[5px] pl-4 pr-2.5 border-b border-b-rule">
         <h2>{copy[panel]} · {name}</h2>
-        <button type="button" className="vessel-lightbox__close" aria-label={interfaceText[language].close}
-          onClick={() => dialog.current?.close()} />
+        <DialogClose variant="gallery" language={language} onClose={() => dialog.current?.close()} />
       </header>
       {panel === "photos" ? <ul ref={list} className="card-media-dialog__photos relative grid gap-3 min-h-0 m-0 p-2 overflow-y-auto overscroll-contain list-none">
-        {photos.map((photo, i) => <li key={i}><button type="button" aria-label={copy.photo + " " + (i + 1) + "/" + count}
-          aria-current={i === current ? "true" : undefined} onClick={() => selectPhoto(i)}>
-          {photo}<span>{copy.photo} {i + 1}/{count}</span>
-        </button></li>)}
+        {photos.map((photo, i) => <li key={i}><RetryablePhoto language={language}>
+          <button type="button" className="card-media-dialog__select" aria-label={copy.photo + " " + (i + 1) + "/" + count}
+            aria-current={i === current ? "true" : undefined} onClick={() => selectPhoto(i)}>
+            {photo}<span>{copy.photo} {i + 1}/{count}</span>
+          </button>
+        </RetryablePhoto></li>)}
       </ul> : video && <div className="card-media-dialog__player relative w-full min-h-0 aspect-video bg-[#172e35]">
         <ExternalMedia ref={player} src={video} title={name} language={language} />
       </div>}
