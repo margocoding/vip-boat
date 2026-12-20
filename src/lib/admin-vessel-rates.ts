@@ -97,6 +97,7 @@ export function vesselRatesEditor(saved: VesselRates | null | undefined, inherit
         <option value="vessel"${custom ? " selected" : ""}>${modes.custom}</option></select></label>
       <fieldset class="vessel-rates" data-rate-fields ${custom ? "" : "hidden disabled"}><legend>${modes.calendar}</legend>
       <p>Укажите готовую цену в рублях за час. Пятница, суббота и воскресенье используют цену «Пт–вс». Если строки пересекаются, действует последняя строка. Миграция автоматически перенесёт существующие тарифы сюда из коэффициентов.</p>
+      <input type="hidden" name="calendarReferenceHour" value="12">
       <input type="hidden" name="hourlyPriceEditor" value="1">
       <fieldset data-editor><legend>Цены по сезону и времени</legend>
       <div data-editor-rows>${hourlyRows.map(hourlyPriceEditor).join("")}</div><template>${hourlyPriceEditor()}</template>
@@ -163,6 +164,7 @@ export function parseVesselRates(form: URLSearchParams) {
       specialDates: eventValues(form).map(row => ({
         label: row.label, from: row.from, to: row.to || row.from, price: numeric(row.price),
       })),
+      calendarReferenceHour: numeric(form.get("calendarReferenceHour")) ?? 12,
     };
   }
   const ranges = Object.fromEntries(seasons.map(key => {

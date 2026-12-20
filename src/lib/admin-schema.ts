@@ -91,6 +91,7 @@ const rentalRates = z.strictObject({
     price: integer(1, 10000000).optional(), factor: factor.optional(),
   }).refine(row => (row.price === undefined) !== (row.factor === undefined), "Укажите для события либо цену за час, либо коэффициент.")).max(366),
   hourlyPrices: z.array(hourlyPrice).max(366).optional(),
+  calendarReferenceHour: integer(0, 23).optional(),
 }).superRefine(({ seasons, specialDates }, ctx) => {
   const regular = ["spring", "summer", "autumn"] as const;
   for (const [index, key] of regular.entries()) {
