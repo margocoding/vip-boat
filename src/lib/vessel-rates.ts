@@ -24,6 +24,7 @@ export type VesselRates = {
   timeBand?: { startHour: number; endHour: number; factor: number };
   specialDates: SpecialRate[];
   hourlyPrices?: HourlyPrice[];
+  calendarReferenceHour?: number;
 };
 
 export function categoryRates(config: { season: number; peak: number; weekend: number; evening: number; rates?: VesselRates | null }): VesselRates {
@@ -124,5 +125,5 @@ export function elevatedHour(date: string, hour: number, rates: VesselRates, bas
 }
 
 export function elevatedDate(date: string, rates: VesselRates, base: number) {
-  return Array.from({ length: 24 }, (_, hour) => elevatedHour(date, hour, rates, base)).some(Boolean);
+  return elevatedHour(date, rates.calendarReferenceHour ?? 12, rates, base);
 }
