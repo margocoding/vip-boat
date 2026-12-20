@@ -3,7 +3,7 @@
 import { useId, useRef, useState } from "react";
 import type { Language } from "@/data/locale";
 import { calculatorRates, cateringCapacity, cateringOptions, estimateRental, minimumHours, moscowRentalTime, nextRentalStart, serviceLabel, type PublishedCalculator, type RentalPricing, type RentalSelection } from "@/lib/estimate";
-import { elevatedDate, elevatedHour, hourlyRate, isWeekend, seasonOf, specialDate } from "@/lib/vessel-rates";
+import { elevatedDate, elevatedHour, elevatedTime, hourlyRate, isWeekend, seasonOf, specialDate } from "@/lib/vessel-rates";
 import { rub } from "@/lib/img";
 import { t } from "@/i18n/messages";
 import type { EnquireQuote } from "../EnquireForm";
@@ -39,6 +39,7 @@ export function RentalEstimate({ vessel, config, language, onEnquire }: {
   const seasonRates = season ? rates.seasons?.[season] ?? calculatorRates(config).seasons?.[season] : undefined;
   const band = rates.timeBand;
   const selectedHourElevated = validDate && elevatedHour(selection.date, selection.hour, rates, vessel.price);
+  const selectedTimeElevated = validDate && elevatedTime(selection.date, selection.hour, rates, vessel.price);
   const locale = language === "ru" ? "ru-RU" : language === "zh" ? "zh-CN" : "en-GB";
   const selectedDateLabel = validDate
     ? new Intl.DateTimeFormat(locale, { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "UTC" })
@@ -57,7 +58,7 @@ export function RentalEstimate({ vessel, config, language, onEnquire }: {
     !special && season === "peak" ? { text: copy.peak, high: rates.hourlyPrices?.length ? selectedHourElevated : (seasonRates?.factor ?? 1) > 1 } : null,
     !special && season === "summer" ? { text: copy.season, high: rates.hourlyPrices?.length ? selectedHourElevated : (seasonRates?.factor ?? 1) > 1 } : null,
     !rates.hourlyPrices?.length && validDate && (rates.weekend ?? 1) > 1 && isWeekend(selection.date) ? { text: copy.weekend, high: true } : null,
-    !rates.hourlyPrices?.length && band && band.factor > 1 && band.startHour !== band.endHour ? { text: copy.band(clock(band.startHour), clock(band.endHour)), high: elevatedHour(selection.date, selection.hour, { ...rates, weekend: 1, specialDates: [] }, vessel.price) } : null,
+    !rates.hourlyPrices?.length && band && band.factor > 1 && band.startHour !== band.endHour ? { text: copy.band(clock(band.startHour), clock(band.endHour)), high: elevatedTime(selection.date, selection.hour, rates, vessel.price) } : null,
     minimum > config.minHours ? { text: copy.minimumHours(minimum), high: false } : null,
   ].filter(item => item !== null);
   const update = <K extends keyof RentalSelection>(key: K, value: RentalSelection[K]) =>
@@ -152,12 +153,12 @@ export function RentalEstimate({ vessel, config, language, onEnquire }: {
                 </div>}
               </div>
               <label>{copy.start}<select aria-label={copy.start} value={selection.hour} onChange={e => update("hour", Number(e.target.value))}
-                data-high={validDate && elevatedHour(selection.date, selection.hour, rates, vessel.price) || undefined}>
+                data-high={selectedTimeElevated || undefined}>
                 {Array.from({ length: 24 }, (_, hour) => {
                   const date = validDate ? selection.date : today;
                   const rateDate = new Date(date + "T00:00:00.000Z");
                   rateDate.setUTCHours(hour);
-                  const high = elevatedHour(date, hour, rates, vessel.price);
+                  const high = elevatedTime(date, hour, rates, vessel.price);
                   return <option key={hour} value={hour} data-high={high || undefined}>{clock(hour)} · {rub(hourlyRate(vessel.price, rateDate, rates))}</option>;
                 })}
               </select></label>
