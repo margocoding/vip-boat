@@ -127,3 +127,13 @@ export function elevatedHour(date: string, hour: number, rates: VesselRates, bas
 export function elevatedDate(date: string, rates: VesselRates, base: number) {
   return elevatedHour(date, rates.calendarReferenceHour ?? 12, rates, base);
 }
+
+export function elevatedTime(date: string, hour: number, rates: VesselRates, base: number) {
+  const referenceHour = rates.calendarReferenceHour ?? 12;
+  if (hour === referenceHour) return false;
+  const reference = new Date(date + "T00:00:00.000Z");
+  reference.setUTCHours(referenceHour);
+  const selected = new Date(date + "T00:00:00.000Z");
+  selected.setUTCHours(hour);
+  return hourlyRate(base, selected, rates) > hourlyRate(base, reference, rates);
+}
