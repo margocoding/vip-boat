@@ -1,14 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { interfaceText, type Language } from "@/data/locale";
+import type { Language } from "@/data/locale";
+import { t } from "@/i18n/messages";
 import type { RentalPricing, PublishedCalculator } from "@/lib/estimate";
 import { useEnquire } from "../EnquireProvider";
 import { RentalEstimate } from "./RentalEstimate";
-
-const labels = {
-  ru: "Калькулятор аренды", en: "Charter calculator", zh: "租船费用计算器",
-};
 
 export function EstimateDrawer({ vessel, config, language }: { vessel: RentalPricing & { name: string; slug: string }; config: PublishedCalculator; language: Language }) {
   const dialogue = useRef<HTMLDialogElement>(null);
@@ -16,7 +13,7 @@ export function EstimateDrawer({ vessel, config, language }: { vessel: RentalPri
   const returning = useRef(false);
   const [mounted, setMounted] = useState(false);
   const { open } = useEnquire();
-  const title = labels[language];
+  const title = t(language).ui.estimateDrawer;
 
   function show() {
     const panel = dialogue.current;
@@ -79,7 +76,7 @@ export function EstimateDrawer({ vessel, config, language }: { vessel: RentalPri
         onCancel={event => { event.preventDefault(); dismiss(); }}>
         <div className="estimate-drawer__top sticky top-0 z-4 flex justify-between items-center gap-2 py-[9px] px-4 border-b border-b-rule bg-paper text-ink">
           <span>{vessel.name}</span>
-          <button className="dialog-close" type="button" aria-label={interfaceText[language].close} onClick={dismiss} />
+          <button className="dialog-close" type="button" aria-label={t(language).common.close} onClick={dismiss} />
         </div>
         {mounted && <RentalEstimate vessel={vessel} config={config} language={language} onEnquire={quote => {
           dismiss();

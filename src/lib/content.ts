@@ -53,7 +53,7 @@ export type Partner = {
   en?: { name?: string; description?: string };
   zh?: { name?: string; description?: string };
 };
-export function partnerText(partner: Partner, language: "ru" | "en" | "zh") {
+export function partnerText(partner: Partner, language: Language) {
   const english = language === "ru" ? undefined : partner[language];
   return {
     name: english?.name?.trim() || partner.name,

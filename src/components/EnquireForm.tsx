@@ -1,8 +1,8 @@
 "use client";
 
 import { useId, useRef, useState, type FormEvent } from "react";
-import { consentDocuments, enquiryText, pastRentalDateText } from "@/data/enquiries";
-import { interfaceText, type Language } from "@/data/locale";
+import { consentDocuments } from "@/data/enquiries";
+import type { Language } from "@/data/locale";
 import { rub } from "@/lib/img";
 import { visitCampaign } from "@/lib/campaign";
 import { t } from "@/i18n/messages";
@@ -20,13 +20,10 @@ export type EnquireQuote = {
   guests: number;
   options: string[];
   total: number;
+  technicalTime: number;
+  technicalTimeHours: number;
+  technicalTimePercent: number;
 };
-
-const quoteText = {
-  ru: { stale: "Условия аренды изменились. Обновите страницу и проверьте новую смету.", title: "Смета аренды", trip: "Рейс", guests: "Гостей", options: "Услуги", total: "Предварительно", optional: "необязательно", locale: "ru-RU" },
-  en: { stale: "The charter terms have changed. Reload the page and review the updated estimate.", title: "Charter estimate", trip: "Trip", guests: "Guests", options: "Services", total: "Estimated total", optional: "optional", locale: "en-GB" },
-  zh: { stale: "租赁条件已更新。请刷新页面并确认最新报价。", title: "租船估算", trip: "航程", guests: "人数", options: "服务", total: "预估总价", optional: "选填", locale: "zh-CN" },
-} as const;
 
 export function EnquireForm({ language = "ru", note, quote, owner = false }: {
   language?: Language; note?: string; quote?: EnquireQuote; owner?: boolean;
@@ -35,9 +32,9 @@ export function EnquireForm({ language = "ru", note, quote, owner = false }: {
   const [error, setError] = useState("");
   const attempt = useRef({ body: "", key: "" });
   const consentId = useId();
-  const copy = interfaceText[language];
-  const labels = quoteText[language];
-  const submission = enquiryText[language];
+  const copy = t(language).common;
+  const labels = t(language).ui.enquiryQuote;
+  const submission = t(language).enquiries;
   const owners = t(language).owners;
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -53,7 +50,7 @@ export function EnquireForm({ language = "ru", note, quote, owner = false }: {
       if (attempt.current.body !== body.toString()) attempt.current = { body: body.toString(), key: crypto.randomUUID() };
       const response = await fetch(form.action, { method: "POST", body, headers: { Accept: "application/json", "Idempotency-Key": attempt.current.key } });
       if (quote && response.status === 422 && (await response.json()).code === "past_date") {
-        setError(pastRentalDateText[language]);
+        setError(submission.pastDate);
         setPending(false);
         return;
       }
@@ -92,6 +89,7 @@ export function EnquireForm({ language = "ru", note, quote, owner = false }: {
             </dd></div>
             <div><dt>{labels.guests}</dt><dd>{quote.guests}</dd></div>
             <div><dt>{labels.options}</dt><dd>{quote.options.join(" · ")}</dd></div>
+            {quote.technicalTime > 0 && <div><dt>{t(language).ui.rentalEstimate.technicalTime(quote.technicalTimeHours, quote.technicalTimePercent)}</dt><dd>{rub(quote.technicalTime)}</dd></div>}
           </dl>
         </section>
       )}

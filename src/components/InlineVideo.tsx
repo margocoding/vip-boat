@@ -2,12 +2,7 @@
 
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from "react";
 import type { Language } from "@/data/locale";
-
-const labels = {
-  ru: { pause: "Пауза", play: "Воспроизвести", seek: "Перемотка", mute: "Выключить звук", unmute: "Включить звук", settings: "Настройки видео", speed: "Скорость", expand: "На весь экран", open: "Открыть видео отдельно" },
-  en: { pause: "Pause", play: "Play", seek: "Seek", mute: "Mute", unmute: "Unmute", settings: "Video settings", speed: "Playback speed", expand: "Full screen", open: "Open video separately" },
-  zh: { pause: "暂停", play: "播放", seek: "播放进度", mute: "静音", unmute: "取消静音", settings: "视频设置", speed: "播放速度", expand: "全屏", open: "单独打开视频" },
-};
+import { t } from "@/i18n/messages";
 const speeds = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
 
 function clock(seconds: number) {
@@ -53,7 +48,7 @@ export function InlineVideo({ player, src, standby = false, title, language, onR
   const queuedSeek = useRef<number | null>(null);
   const speedTransition = useRef<{ until: number; paused: boolean } | null>(null);
   const compact = narrow && !fullscreen;
-  const copy = labels[language];
+  const copy = t(language).ui.inlineVideo;
   const separateUrl = position >= 1 && !src.includes("#") ? src + "#t=" + Math.floor(position) : src;
   useLayoutEffect(() => { speedTransition.current = null; }, [compact, src]);
 

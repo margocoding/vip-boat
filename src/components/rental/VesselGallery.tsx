@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import { interfaceText, type Language } from "@/data/locale";
+import type { Language } from "@/data/locale";
+import { t } from "@/i18n/messages";
 import { MediaCarousel } from "../MediaCarousel";
 
 type PhotoArea = "exterior" | "interior";
@@ -9,12 +10,6 @@ type Group = "all" | PhotoArea;
 export type VesselGalleryPhoto = { asset: string; areas: PhotoArea[]; frame: ReactNode; interiorRank?: number };
 type GalleryTile = { asset: string; area: PhotoArea; image: ReactNode };
 type Selection = { group: Group; index: number };
-
-const copy = {
-  ru: { title: "Фотографии судна", action: "Открыть галерею", photo: "фото", all: "Все фото", exterior: "Внешний вид", interior: "Интерьер" },
-  en: { title: "Vessel photos", action: "Open gallery", photo: "photos", all: "All photos", exterior: "Exterior", interior: "Interior" },
-  zh: { title: "船只照片", action: "打开相册", photo: "张照片", all: "全部照片", exterior: "外观", interior: "内部" },
-};
 
 function GalleryPhotos({ photos, initialIndex, label, language }: {
   photos: VesselGalleryPhoto[];
@@ -92,7 +87,7 @@ export function VesselGallery({ name, photos, previews, cover, galleryPreview, t
   const opener = useRef<HTMLButtonElement>(null);
   const returning = useRef(false);
   const [selection, setSelection] = useState<Selection | null>(null);
-  const text = { ...copy[language], ...groupLabels };
+  const text = { ...t(language).ui.vesselGallery, ...groupLabels };
   const exterior = photos.filter(photo => photo.areas.includes("exterior"));
   const interior = photos.filter(photo => photo.areas.includes("interior"))
     .sort((a, b) => (a.interiorRank ?? 0) - (b.interiorRank ?? 0));
@@ -196,7 +191,7 @@ export function VesselGallery({ name, photos, previews, cover, galleryPreview, t
         onClose={() => { setSelection(null); opener.current?.focus({ preventScroll: true }); }}>
         <header className="vessel-lightbox__header flex justify-between items-center gap-3 border-b border-b-rule">
           <h2 id="vessel-lightbox-title">{name}</h2>
-          <button type="button" className="vessel-lightbox__close" aria-label={interfaceText[language].close}
+          <button type="button" className="vessel-lightbox__close" aria-label={t(language).common.close}
             onClick={dismiss} />
         </header>
         {selection && (

@@ -3,14 +3,10 @@
 import Link from "next/link";
 import { useSyncExternalStore } from "react";
 import { localized, type Language } from "@/data/locale";
+import { t } from "@/i18n/messages";
 
 const key = "vipboat:favorites";
 const change = "vipboat:favorites-change";
-const copy = {
-  ru: { save: "В избранное", saved: "В избранном", empty: "Здесь появятся суда, которые вы добавите из карточек.", fleet: "К каталогу" },
-  en: { save: "Save vessel", saved: "Saved", empty: "Vessels you save appear here.", fleet: "Explore the fleet" },
-  zh: { save: "收藏", saved: "已收藏", empty: "收藏的船只将显示在这里。", fleet: "查看船只目录" },
-};
 const initial = () => "[]";
 
 function snapshot() {
@@ -36,6 +32,7 @@ function useFavorites() {
 
 export function FavoriteButton({ href, language }: { href: string; language: Language }) {
   const saved = useFavorites();
+  const copy = t(language).ui.favorites;
   const active = saved.includes(href);
   return (
     <button className="btn btn--ghost btn--sm" type="button" aria-pressed={active} onClick={() => {
@@ -44,12 +41,13 @@ export function FavoriteButton({ href, language }: { href: string; language: Lan
         window.dispatchEvent(new Event(change));
       } catch {
       }
-    }}>{active ? copy[language].saved : copy[language].save}</button>
+    }}>{active ? copy.saved : copy.save}</button>
   );
 }
 
 export function FavoritesList({ vessels, language }: { vessels: { href: string; name: string }[]; language: Language }) {
   const saved = useFavorites();
+  const copy = t(language).ui.favorites;
   const visible = vessels.filter(vessel => saved.includes(vessel.href));
   return visible.length ? (
     <ul className="saved-vessels max-w-[750px] grid gap-2">
@@ -59,6 +57,6 @@ export function FavoritesList({ vessels, language }: { vessels: { href: string; 
       </li>)}
     </ul>
   ) : (
-    <div><p>{copy[language].empty}</p><Link className="link-arrow" href={localized(language, "/arenda-yachty")}>{copy[language].fleet} →</Link></div>
+    <div><p>{copy.empty}</p><Link className="link-arrow" href={localized(language, "/arenda-yachty")}>{copy.fleet} →</Link></div>
   );
 }

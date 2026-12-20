@@ -1,5 +1,6 @@
 import { boats } from "./boats";
-import { interfaceText, type Language } from "./locale";
+import type { Language } from "./locale";
+import { t } from "@/i18n/messages";
 import type { Boat, CatalogCopy, VesselDeckPlan, VesselDescriptionBlock } from "./types";
 import type { VesselRates } from "@/lib/vessel-rates";
 
@@ -51,6 +52,8 @@ export type RentalVessel = Boat & CatalogCopy & {
   description?: string;
   seo?: { title?: string; description?: string };
   tourUrl?: string;
+  tourDesktopUrl?: string;
+  tourDesktopArchiveUrl?: string;
   video?: string;
   previewVideo?: string;
   pierVideo?: string;
@@ -74,9 +77,9 @@ export function fleetPagePath(section: FleetSection, page = 1) {
 
 export function fleetSectionCopy(section: FleetSection, language: Language, page = 1) {
   const entry = fleetSections[section];
-  const name = interfaceText[language][entry.nav];
+  const name = t(language).common[entry.nav];
   const title = language === "ru" ? entry.title : name;
-  const pageLabel = { ru: "Страница " + page, en: "Page " + page, zh: "第 " + page + " 页" }[language];
+  const pageLabel = t(language).ui.fleetCatalog.page(page);
   return {
     name,
     title: page > 1 ? title + " · " + pageLabel : title,

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { categories, extraNav, topNav } from "@/data/site";
 import { documents } from "@/data/editorial";
-import { interfaceText, localized, type Language } from "@/data/locale";
+import { localized, type Language } from "@/data/locale";
 import { EnquireForm } from "./EnquireForm";
 import { LanguageSwitch } from "./LanguageSwitch";
 import { socialLabel, t } from "@/i18n/messages";
@@ -10,7 +10,7 @@ import { readSite } from "@/lib/content";
 
 export async function Footer({ language }: { language: Language }) {
   const site = await readSite();
-  const copy = interfaceText[language];
+  const copy = t(language).common;
   const catalogue = language === "ru" ? categories : [
     { label: copy.yachts, href: localized(language, "/arenda-yachty") },
     { label: copy.boats, href: localized(language, "/arenda-catera") },
@@ -72,7 +72,7 @@ export async function Footer({ language }: { language: Language }) {
           ))}
         </div>
         {language === "ru" && <div>
-          <h3>Документы</h3>
+          <h3>{copy.documents}</h3>
           {Object.entries(documents).filter(([slug]) => slug !== "ai-content-agreement").map(([slug, title]) => (
             <Link key={slug} href={`/${slug}`} prefetch={false}>{title}</Link>
           ))}

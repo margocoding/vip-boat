@@ -3,7 +3,7 @@ import { supplementary, vesselName } from "@/data/pages";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { editorial, documents, documentPreviews, isEditorialSection } from "@/data/editorial";
-import { interfaceText, localized, type Language } from "@/data/locale";
+import { localized, type Language } from "@/data/locale";
 import { pageMetadata } from "@/lib/metadata";
 import { EditorialPage } from "@/components/rental/EditorialPage";
 import { InteriorHeading } from "@/components/rental/InteriorHeading";
@@ -11,7 +11,6 @@ import { EnquireButton } from "@/components/EnquireButton";
 import { EnquireForm } from "@/components/EnquireForm";
 import { SaleSection } from "@/components/SaleSection";
 import { Photo } from "@/components/Photo";
-import { enquiryText } from "@/data/enquiries";
 import { editorialContent, fleetPaths, readMediaSettings, readSite } from "@/lib/content";
 import { FavoritesList } from "@/components/rental/Favorites";
 import { socialLabel, t } from "@/i18n/messages";
@@ -41,11 +40,12 @@ export default async function Section(props: SectionProps & { language: Language
 async function SectionContent({ language, params }: SectionProps & { language: Language }) {
   const { section } = await params;
   if (isEditorialSection(section)) return <EditorialPage section={section} language={language} />;
-  const copy = interfaceText[language];
+  const copy = t(language).common;
+  const pageCopy = t(language).ui.singleLanguagePage;
   const home = { href: localized(language), label: copy.home };
   if (section === "spasibo") return (
     <>
-      <InteriorHeading home={home} title={enquiryText[language].title} subtitle={enquiryText[language].received} />
+      <InteriorHeading home={home} title={t(language).enquiries.title} subtitle={t(language).enquiries.received} />
       <div className="interior-content"><Link className="btn btn--solid" href={home.href}>{copy.home}</Link></div>
     </>
   );
@@ -97,7 +97,7 @@ async function SectionContent({ language, params }: SectionProps & { language: L
       <InteriorHeading title={documents[section]} />
       <div className="interior-content document-page max-w-[860px]">
         <p>{documentPreviews[section]}</p>
-        <p className="media-credit">Здесь приведена краткая информация. <Link href="/contacts">Запросить полный текст документа</Link></p>
+        <p className="media-credit">{pageCopy.documentNote} <Link href="/contacts">{pageCopy.requestDocument}</Link></p>
       </div>
     </>
     );
@@ -110,18 +110,18 @@ async function SectionContent({ language, params }: SectionProps & { language: L
     <>
       <InteriorHeading title={page.title} subtitle={page.description} />
       {section === "news" ? (
-        <div className="interior-content"><p>Публикаций пока нет.</p></div>
+        <div className="interior-content"><p>{pageCopy.noPosts}</p></div>
       ) : (
         <div className="interior-content">
           <article className="editorial-feature">
             <Photo src="events" sizes="(max-width: 860px) 94vw, 50vw" priority />
             <div className="editorial-feature__body">
-              <h2>Фотографии на воде</h2>
-              <p>Согласуйте время, маршрут и подходящее судно. В калькуляторе аренды можно добавить фотографа.</p>
+              <h2>{pageCopy.photosTitle}</h2>
+              <p>{pageCopy.photosText}</p>
               {photography.length > 0 && <ul>{photography.map(item => <li key={item.slug}>
                 <Link className="plain-link" href={"/events/" + item.slug}>{item.name.ru}</Link>
               </li>)}</ul>}
-              <div className="editorial-actions"><EnquireButton note={page.title}>{copy.enquiry}</EnquireButton><Link href="/arenda-yachty" className="link-arrow">Выбрать яхту →</Link></div>
+              <div className="editorial-actions"><EnquireButton note={page.title}>{copy.enquiry}</EnquireButton><Link href="/arenda-yachty" className="link-arrow">{pageCopy.chooseYacht} →</Link></div>
             </div>
           </article>
         </div>

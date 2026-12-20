@@ -8,7 +8,8 @@ import { CatalogRating } from "./CatalogRating";
 import { Reviews } from "../Reviews";
 import { azimutTour } from "@/data/showcase";
 import { showcaseText } from "@/data/showcase-copy";
-import { interfaceText, localized, type Language } from "@/data/locale";
+import { localized, type Language } from "@/data/locale";
+import { t } from "@/i18n/messages";
 import { calculatorForVessel } from "@/lib/calculator-settings";
 import { fleetContent } from "@/lib/content";
 import { rub } from "@/lib/img";
@@ -28,16 +29,10 @@ import { VesselPlans } from "./VesselPlans";
 import { VesselPreview } from "./VesselPreview";
 import { VesselStory } from "./VesselStory";
 
-const copy = {
-  ru: { exterior: "Внешний вид", interior: "Интерьер", video: "Видеообзор", rate: "от", hour: "час", metre: "м", guests: "гостей", about: "На борту", similar: "Другие суда", pdf: "Скачать PDF", specs: ["Фуршет", "Банкет", "Столы", "Стулья"] },
-  en: { exterior: "Exterior", interior: "Interior", video: "Video tour", rate: "from", hour: "hour", metre: "m", guests: "guests", about: "On board", similar: "Other vessels", pdf: "Download PDF", specs: ["Reception", "Banquet", "Tables", "Chairs"] },
-  zh: { exterior: "外观", interior: "内部", video: "视频导览", rate: "起价", hour: "小时", metre: "米", guests: "位客人", about: "船上设施", similar: "其他船只", pdf: "下载 PDF", specs: ["酒会", "宴会", "桌", "椅"] },
-};
-
 export async function BoatDetail({ vessel, language }: { vessel: RentalVessel; language: Language }) {
   const { section, images, length, capacity, price, priceOld, amenities, configuration } = vessel;
   const name = vesselName(vessel, language);
-  const labels = copy[language];
+  const labels = t(language).ui.boatDetail;
   const assets = images.filter(asset => responsivePhoto(asset, "") || publicMediaUrl(asset));
   const interior = gallerySelection(assets, vessel.interiorImages);
   const inside = new Map(interior.map((asset, index) => [asset, index]));
@@ -76,8 +71,8 @@ export async function BoatDetail({ vessel, language }: { vessel: RentalVessel; l
 
   return (
     <div className="interior-content vessel-detail">
-      <nav className="vessel-detail__trail flex flex-wrap gap-2 mb-3 text-muted text-[13px]" aria-label={interfaceText[language].fleet}>
-        <Link href={localized(language)}>{interfaceText[language].home}</Link>
+      <nav className="vessel-detail__trail flex flex-wrap gap-2 mb-3 text-muted text-[13px]" aria-label={t(language).common.fleet}>
+        <Link href={localized(language)}>{t(language).common.home}</Link>
         <span aria-hidden="true">/</span>
         <Link href={localized(language, "/" + section)}>{fleetSectionCopy(section, language).name}</Link>
       </nav>
@@ -86,6 +81,7 @@ export async function BoatDetail({ vessel, language }: { vessel: RentalVessel; l
         galleryPreview={galleryPreview && <Photo src={galleryPreview} sizes={tileSizes} />}
         previewVideo={previewVideo && previewVideo.direct ? <VesselPreview key={previewVideo.src} url={previewVideo.src} language={language} /> : undefined}
         tour={vessel.tourUrl && <VirtualTour url={vessel.tourUrl} name={showTourModel ? "AZIMUT 62" : name} showModel={showTourModel} language={language}
+          desktopUrl={vessel.tourDesktopUrl} desktopArchiveUrl={vessel.tourDesktopArchiveUrl}
           preview={tourPreview && <Photo src={showTourModel ? "azimut-62-salon" : tourPreview} sizes={tileSizes} />} />}>
         <div className="vessel-panorama__info absolute z-2 pointer-events-none">
           <h1>{name}</h1>

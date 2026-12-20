@@ -1,9 +1,11 @@
 "use client";
 
 import { useRef, type ReactNode } from "react";
+import type { Language } from "@/data/locale";
+import { t } from "@/i18n/messages";
 
-export function DescriptionDisclosure({ children, language = "ru" }: { children: ReactNode; language?: "ru" | "en" | "zh" }) {
-  const [more, less] = { ru: ["Показать больше", "Скрыть"], en: ["Show more", "Show less"], zh: ["展开", "收起"] }[language];
+export function DescriptionDisclosure({ children, language = "ru" }: { children: ReactNode; language?: Language }) {
+  const [more, less] = t(language).ui.descriptionDisclosure;
   const summary = useRef<HTMLElement>(null);
   const closing = useRef(false);
   return <details className="description-disclosure" onToggle={event => {

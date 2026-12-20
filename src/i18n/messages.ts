@@ -1,6 +1,18 @@
 import type { Language } from "@/data/locale";
+import { uiFor } from "@/i18n/ui";
 
 const ru = {
+  common: {
+    home: "Главная", fleet: "Флот", yachts: "Яхты", boats: "Катера", ships: "Теплоходы", sailing: "Парусные яхты", routes: "Маршруты", catering: "Кейтеринг",
+    services: "Услуги", cruises: "Круизы", callback: "Заказать звонок", enquiry: "Оставить заявку", contact: "Контакты", getInTouch: "Связаться",
+    menu: "Меню", documents: "Документы", close: "Закрыть", name: "Имя", phone: "Телефон или мессенджер", message: "Комментарий", skip: "К основному содержанию", language: "Язык", favorites: "Избранное",
+  },
+  languageNames: { ru: "Русский", en: "English", zh: "简体中文" },
+  enquiries: {
+    pastDate: "Дата рейса уже прошла. Выберите сегодняшнюю или будущую дату.",
+    send: "Отправить заявку", sending: "Отправляем…", failure: "Заявка не сохранена. Проверьте поля и попробуйте ещё раз.", title: "Спасибо за заявку", received: "Заявка принята. Мы свяжемся с вами по указанным контактам.",
+    consent: ["Я ознакомился с политикой конфиденциальности", "Я согласен с условиями заказа", "Я даю согласие на обработку персональных данных"],
+  },
   categories: {
     "/arenda-yachty": "Аренда яхты в СПб", "/arenda-catera": "Аренда катера в СПб", "/arenda-teplohoda": "Аренда теплохода в СПб",
     "/arenda-parusnyh-yacht": "Парусные яхты", "/prodazha-yacht": "Продажа яхт", "/routes": "Маршруты", "/events": "Мероприятия",
@@ -50,6 +62,17 @@ const ru = {
 export type Messages = typeof ru;
 
 const en: Messages = {
+  common: {
+    home: "Home", fleet: "Fleet", yachts: "Yachts", boats: "Motorboats", ships: "Riverboats", sailing: "Sailing yachts", routes: "Routes", catering: "Catering",
+    services: "Services", cruises: "Cruises", callback: "Request a call", enquiry: "Make an enquiry", contact: "Contact", getInTouch: "Contact us",
+    menu: "Menu", documents: "Documents", close: "Close", name: "Name", phone: "Phone or messenger", message: "Message", skip: "Skip to main content", language: "Language", favorites: "Saved vessels",
+  },
+  languageNames: { ru: "Русский", en: "English", zh: "简体中文" },
+  enquiries: {
+    pastDate: "The departure date has passed. Choose today or a future date.",
+    send: "Send enquiry", sending: "Sending…", failure: "Your enquiry could not be saved. Check the fields and try again.", title: "Thank you for your enquiry", received: "We received your enquiry and will use the details you provided to get in touch.",
+    consent: ["I have read the privacy policy", "I agree to the booking terms", "I consent to the processing of my personal data"],
+  },
   categories: {
     "/arenda-yachty": "Yacht hire in St Petersburg", "/arenda-catera": "Motorboat hire in St Petersburg", "/arenda-teplohoda": "Riverboat hire in St Petersburg",
     "/arenda-parusnyh-yacht": "Sailing yachts", "/prodazha-yacht": "Yacht sales", "/routes": "Routes", "/events": "Events",
@@ -98,6 +121,17 @@ const en: Messages = {
 };
 
 const zh: Messages = {
+  common: {
+    home: "首页", fleet: "船队", yachts: "游艇", boats: "快艇", ships: "游船", sailing: "帆船", routes: "航线", catering: "餐饮",
+    services: "服务", cruises: "游轮", callback: "预约回电", enquiry: "提交咨询", contact: "联系方式", getInTouch: "联系我们",
+    menu: "菜单", documents: "文件", close: "关闭", name: "姓名", phone: "电话或即时通讯账号", message: "留言", skip: "跳到主要内容", language: "语言", favorites: "我的收藏",
+  },
+  languageNames: { ru: "Русский", en: "English", zh: "简体中文" },
+  enquiries: {
+    pastDate: "出航日期已过，请选择今天或之后的日期。",
+    send: "发送咨询", sending: "正在发送…", failure: "未能保存咨询。请检查填写内容后重试。", title: "感谢您的咨询", received: "我们已收到您的咨询，将通过您提供的方式联系您。",
+    consent: ["我已阅读隐私政策", "我同意预订条款", "我同意处理我的个人数据"],
+  },
   categories: {
     "/arenda-yachty": "圣彼得堡游艇租赁", "/arenda-catera": "圣彼得堡快艇租赁", "/arenda-teplohoda": "圣彼得堡游船租赁",
     "/arenda-parusnyh-yacht": "帆船", "/prodazha-yacht": "游艇销售", "/routes": "航线", "/events": "活动",
@@ -148,7 +182,7 @@ const zh: Messages = {
 export const messages: Record<Language, Messages> = { ru, en, zh };
 
 export function t(language: Language) {
-  return messages[language];
+  return { ...messages[language], ui: uiFor(language) };
 }
 
 const socialNames: Record<string, string> = { "ВКонтакте": "VK" };

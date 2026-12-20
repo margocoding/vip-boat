@@ -7,7 +7,8 @@ import { EnquireProvider } from "@/components/EnquireProvider";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { VisitorChat } from "@/components/VisitorChat";
-import { interfaceText, type Language } from "@/data/locale";
+import type { Language } from "@/data/locale";
+import { t } from "@/i18n/messages";
 import { origin } from "@/lib/metadata";
 
 export const metadata: Metadata = { metadataBase: origin };
@@ -61,7 +62,7 @@ export default async function SiteLayout({ children, language }: { children: Rea
     <html lang={language === "zh" ? "zh-Hans" : language}>
       <body>
         <script dangerouslySetInnerHTML={{ __html: earlyMedia }} />
-        <a className="skip-link" href="#main-content">{interfaceText[language].skip}</a>
+        <a className="skip-link" href="#main-content">{t(language).common.skip}</a>
         <EnquireProvider language={language}>
           <Header language={language} site={{ name, phone, phoneHref, socials }} />
           <main id="main-content" tabIndex={-1}>{children}</main>

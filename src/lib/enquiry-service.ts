@@ -1,6 +1,7 @@
 import { randomUUID, createHash } from "node:crypto";
 import { z } from "zod";
-import { consentDocuments, pastRentalDateText } from "@/data/enquiries";
+import { consentDocuments } from "@/data/enquiries";
+import { t } from "@/i18n/messages";
 import { calculatorForVessel } from "./calculator-settings";
 import { fleetPaths } from "./content";
 import { estimateRental, moscowRentalTime } from "./estimate";
@@ -18,7 +19,7 @@ const quoteInput = z.object({
   expectedTotal: z.number().int().nonnegative().optional(),
 });
 export class PastRentalDate extends Problem {
-  constructor() { super(422, pastRentalDateText.ru); }
+  constructor() { super(422, t("ru").enquiries.pastDate); }
 }
 
 export async function quote(input: unknown) {

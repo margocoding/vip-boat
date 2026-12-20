@@ -1,3 +1,4 @@
+import type { Language } from "@/data/locale";
 import { categoryRates, hourlyRate, isWeekend, seasonOf, withinHours, type VesselRates } from "./vessel-rates.ts";
 
 export type CateringOption = "none" | "buffet" | "banquet";
@@ -30,6 +31,8 @@ export type CalculatorConfig = {
   minHoursRules?: MinHoursRule[];
   minHours: number;
   maxHours: number;
+  technicalTimeHours: number;
+  technicalTimePercent: number;
   peak: number;
   season: number;
   weekend: number;
@@ -49,6 +52,8 @@ export type PublishedCalculator = RentalCalculator & { revision: number };
 export const defaultCalculator: CalculatorConfig = {
   minHours: 1,
   maxHours: 12,
+  technicalTimeHours: 1.5,
+  technicalTimePercent: 50,
   peak: 1.5,
   season: 1.25,
   weekend: 1.1,
@@ -124,7 +129,7 @@ export function nextRentalStart(now: Date): Pick<RentalSelection, "date" | "hour
 
 export function serviceLabel(
   service: Pick<ExtraService, "label" | "en" | "zh">,
-  language: "ru" | "en" | "zh",
+  language: Language,
 ) {
   return language === "ru" ? service.label : service[language] || service.label;
 }
@@ -153,7 +158,7 @@ export function minimumHours(config: RentalCalculator, date: string, hour: numbe
   let minimum = config.minHours;
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return minimum;
   const rates = calculatorRates(config);
-  const season = seasonOf(date, rates);
+  const season = seasonOf(date, rates) ?? seasonOf(date, categoryRates(config));
   for (const rule of config.minHoursRules ?? []) {
     if (rule.days === "weekend" && !isWeekend(date)) continue;
     if (rule.period === "peak" && season !== "peak") continue;
@@ -202,6 +207,9 @@ export function estimateRental(
   for (let offset = 0; offset < hours; offset++) {
     hire += hourlyRate(vessel.price, new Date(firstHour.getTime() + offset * 3600000), rates);
   }
+  const technicalTime = hours > 0
+    ? Math.round((hire / hours) * config.technicalTimeHours * config.technicalTimePercent / 100)
+    : 0;
   const food = Math.max(catering.minimum, catering.perGuest * guests);
-  return { hire, food, extras, total: hire + food + extras.reduce((sum, item) => sum + item.price, 0) };
+  return { hire, technicalTime, food, extras, total: hire + technicalTime + food + extras.reduce((sum, item) => sum + item.price, 0) };
 }

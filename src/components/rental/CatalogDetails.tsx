@@ -79,12 +79,6 @@ function splitDescription(body: string) {
   return [body];
 }
 
-const headings = {
-  ru: { body: "Подробное описание", specifications: "Характеристики", faq: "Вопросы и ответы" },
-  en: { body: "Full description", specifications: "Specifications", faq: "Questions and answers" },
-  zh: { body: "详细介绍", specifications: "参数", faq: "常见问题" },
-};
-
 export function CatalogDetails({ item, language, vessel = false }: { item: CatalogCopy; language: Language; vessel?: boolean }) {
   const foreign = language === "ru" ? undefined : item[language];
   if (language !== "ru" && !foreign) return null;
@@ -93,7 +87,7 @@ export function CatalogDetails({ item, language, vessel = false }: { item: Catal
   const materials = foreign ? undefined : item.materials;
   const guestReviews = foreign ? undefined : item.guestReviews;
   const specifications = vessel ? undefined : foreign ? foreign.specifications : item.specifications;
-  const labels = headings[language];
+  const labels = t(language).ui.catalogDetails;
   if (!(body || faq || specifications?.length || materials?.length || guestReviews?.length)) return null;
   const [intro, more] = body && vessel ? splitDescription(body) : [body];
   return <section className="catalog-details max-w-[78ch] wrap-anywhere" lang={language}>
@@ -105,7 +99,7 @@ export function CatalogDetails({ item, language, vessel = false }: { item: Catal
       const [question, ...lines] = entry.split(/\r?\n/);
       return lines.length ? <details key={i}><summary>{question}</summary><p>{lines.join(" ")}</p></details> : <p key={i}>{question}</p>;
     })}</>}
-    {Boolean(materials?.length) && <><h2 className="vessel-section-title">Меню и дополнительные материалы</h2>
+    {Boolean(materials?.length) && <><h2 className="vessel-section-title">{labels.materials}</h2>
       <ul className="catalog-materials">{materials!.map((material, i) => {
         const href = material.href && linkUrl(material.href);
         const pdf = href && /\.pdf(?:$|[?#])/i.test(href);
@@ -115,9 +109,9 @@ export function CatalogDetails({ item, language, vessel = false }: { item: Catal
             {material.text && <p>{material.text}</p>}</div>
         </li>;
       })}</ul></>}
-    {Boolean(guestReviews?.length) && <><h2 className="vessel-section-title">Отзывы гостей</h2>
+    {Boolean(guestReviews?.length) && <><h2 className="vessel-section-title">{labels.reviews}</h2>
       {guestReviews!.map((review, i) => <figure key={i} className="catalog-review">
-        <figcaption>{review.name} · {review.rating} из 5</figcaption><blockquote>{review.text}</blockquote>
+        <figcaption>{review.name} · {review.rating} {labels.outOfFive}</figcaption><blockquote>{review.text}</blockquote>
       </figure>)}</>}
   </section>;
 }

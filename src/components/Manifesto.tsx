@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { fleetContent, readLanding } from "@/lib/content";
-import { interfaceText, localized, type Language } from "@/data/locale";
+import { localized, type Language } from "@/data/locale";
 import { Reveal } from "./Reveal";
+import { t } from "@/i18n/messages";
 
 const stats = [
   { section: "arenda-yachty", label: "yachts" },
@@ -30,7 +31,7 @@ export async function Manifesto({ language = "ru" }: { language?: Language }) {
             <li key={s.label}>
               <Reveal delay={150 + i * 100}>
                 <Link href={localized(language, "/" + s.section)} prefetch={false}>
-                  <b>{counts[i]}</b><span>{interfaceText[language][s.label]} →</span>
+                  <b>{counts[i]}</b><span>{t(language).common[s.label]} →</span>
                 </Link>
               </Reveal>
             </li>

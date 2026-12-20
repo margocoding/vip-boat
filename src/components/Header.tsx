@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { categories, extraNav, topNav, type site as siteDefaults } from "@/data/site";
-import { interfaceText, localized, type Language } from "@/data/locale";
+import { localized, type Language } from "@/data/locale";
 import { LanguageSwitch } from "./LanguageSwitch";
 import { socialLabel, t } from "@/i18n/messages";
 import { useEnquire } from "./EnquireProvider";
@@ -19,7 +19,7 @@ export function Header({ language, site }: { language: Language; site: Pick<type
   const contactDialog = useRef<HTMLDialogElement>(null);
   const contactTrigger = useRef<HTMLButtonElement>(null);
   const { open } = useEnquire();
-  const copy = interfaceText[language];
+  const copy = t(language).common;
 
   useEffect(() => {
     if (logo.current) return trackWordmarkContrast(logo.current);

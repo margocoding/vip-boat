@@ -3,12 +3,7 @@
 import { useState, type ReactNode } from "react";
 import type { Language } from "@/data/locale";
 import { charismaPlans, charismaSource } from "@/data/showcase";
-
-const copy = {
-  ru: { title: "Планировка судна", open: "Открыть схему в полном размере", credit: "На схеме — яхта CHARISMA II" },
-  en: { title: "Deck plans", open: "Open full-size plan", credit: "Deck plan of CHARISMA II" },
-  zh: { title: "甲板平面图", open: "查看完整图纸", credit: "CHARISMA II 游艇甲板平面图" },
-};
+import { t } from "@/i18n/messages";
 
 function shortTitle(title: string) {
   const short = title.replace(/(^|\s)палуб[а-яё]*(?=\s|$)/giu, " ").replace(/\s+/g, " ").trim();
@@ -23,7 +18,7 @@ export function VesselPlans({ plans, language, title }: {
   const [active, setActive] = useState(0);
   const selected = plans[active];
   if (!selected) return null;
-  const labels = copy[language];
+  const labels = t(language).ui.vesselPlans;
   return (
     <section className="vessel-plans">
       <h2 className="vessel-section-title">{title ?? labels.title}</h2>

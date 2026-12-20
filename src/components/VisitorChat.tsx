@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { interfaceText, localized, type Language } from "@/data/locale";
+import { localized, type Language } from "@/data/locale";
+import { t } from "@/i18n/messages";
 import type { PublicChat } from "@/lib/chat-types";
 
 const api = "/api/v1/chat";
@@ -10,27 +11,6 @@ type ChatFrame =
   | { type: "snapshot"; snapshot: PublicChat }
   | { type: "ack"; requestId: string }
   | { type: "error"; requestId?: string; error: string };
-const labels = {
-  ru: { open: "Чат", title: "Чат Vip Boat", intro: "Поможем подобрать судно, маршрут и услуги для вашей прогулки.",
-    consent: "Я согласен на обработку данных и ознакомился с политикой конфиденциальности.",
-    privacy: "Политика", data: "Согласие", text: "Сообщение", placeholder: "Напишите ваш вопрос", send: "Отправить", sending: "Отправляем…",
-    connecting: "Подключаем чат…", error: "Не удалось связаться с чатом. Попробуйте ещё раз.", retry: "Повторить",
-    waiting: "Ожидание ответа", status: { new: "Подбор аренды", manager: "Ответит менеджер" },
-    role: { visitor: "Вы", manager: "Менеджер" } },
-  en: { open: "Chat", title: "Vip Boat chat", intro: "We can help you choose a vessel, route and extras for your charter.",
-    consent: "I consent to data processing and have read the privacy policy.",
-    privacy: "Privacy policy", data: "Consent", text: "Message", placeholder: "Write your question", send: "Send", sending: "Sending…",
-    connecting: "Connecting…", error: "Chat is unavailable. Please try again.", retry: "Retry",
-    waiting: "Waiting for a reply", status: { new: "Charter enquiries", manager: "A manager will reply" },
-    role: { visitor: "You", manager: "Manager" } },
-  zh: { open: "咨询", title: "Vip Boat 在线咨询", intro: "我们可以帮您选择船只、路线和租船服务。",
-    consent: "我同意处理个人数据并已阅读隐私政策。",
-    privacy: "隐私政策", data: "数据同意", text: "消息", placeholder: "请输入您的问题", send: "发送", sending: "发送中…",
-    connecting: "正在连接…", error: "暂时无法连接，请重试。", retry: "重试",
-    waiting: "等待回复", status: { new: "租船咨询", manager: "工作人员将回复" },
-    role: { visitor: "您", manager: "工作人员" } },
-};
-
 export function VisitorChat({ language }: { language: Language }) {
   const panel = useRef<HTMLDialogElement>(null);
   const launcher = useRef<HTMLButtonElement>(null);
@@ -46,7 +26,7 @@ export function VisitorChat({ language }: { language: Language }) {
   const [accepted, setAccepted] = useState(false);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
-  const copy = labels[language];
+  const copy = t(language).ui.visitorChat;
 
   useEffect(() => {
     if (!open) return;
@@ -169,7 +149,7 @@ export function VisitorChat({ language }: { language: Language }) {
       <header className="visitor-chat__head flex items-center justify-between gap-3 bg-[#153f48] px-[17px] py-[15px] text-white">
         <div><h2 id="visitor-chat-title">{copy.title}</h2>
           {status && <p aria-live="polite">{status}</p>}</div>
-        <button className="dialog-close" type="button" aria-label={interfaceText[language].close} onClick={() => panel.current?.close()} />
+        <button className="dialog-close" type="button" aria-label={t(language).common.close} onClick={() => panel.current?.close()} />
       </header>
       {conversation?.messages.length ? <ol className="visitor-chat__messages grid content-start gap-2.5" ref={thread} aria-live="polite" aria-relevant="additions">
         {conversation.messages.map(message => <li key={message.id} data-author={message.role}>

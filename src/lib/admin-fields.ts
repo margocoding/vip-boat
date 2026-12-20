@@ -97,7 +97,7 @@ const sections: Partial<Record<Resource, Section[]>> = {
       select("section", "Категория", fleetChoices),
       field("capacity", "Гостей на борту", "number", true),
       field("length", "Длина, м"),
-      fee("price", "Тариф за час, ₽"),
+      fee("price", "Базовый тариф за час, ₽"),
       field("priceOld", "Цена до скидки, ₽/ч", "number"),
       description,
       field("amenities", "Удобства, по одному в строке", "lines"),
@@ -127,6 +127,8 @@ const sections: Partial<Record<Resource, Section[]>> = {
       field("previewVideo", "Превью, MP4 или WebM"),
       field("video", "Видеообзор, файл или ссылка VK/RuTube"),
       field("tour", "3D-тур, ссылка HTTPS"),
+      field("tourDesktopUrl", "Desktop-версия · Windows EXE: /tour-assets/…/desktop/windows.exe"),
+      field("tourDesktopArchiveUrl", "Desktop-версия · архив TAR.BZ2: /tour-assets/…/desktop/tour.tar.bz2"),
     ),
     panel(
       "Причал",
@@ -180,6 +182,9 @@ const sections: Partial<Record<Resource, Section[]>> = {
       field("interiorPhotos", "Из них интерьер, по одной в строке", "lines"),
       field("planLines", "Схемы палуб, по одной в строке: Название | Name | 名称 | ссылка на схему", "lines"),
       field("videoLink", "Ссылка на видео"),
+      field("tourUrl", "3D-тур: HTTPS-ссылка или локальный путь /tour-assets/…/index.htm"),
+      field("tourDesktopUrl", "Desktop-версия · Windows EXE: /tour-assets/…/desktop/windows.exe"),
+      field("tourDesktopArchiveUrl", "Desktop-версия · архив TAR.BZ2: /tour-assets/…/desktop/tour.tar.bz2"),
     ),
     ...(["en", "zh"] as const).map(language => panel(
       foreign[language] + (language === "zh" ? " · без китайского описания страница яхты не показывается на китайской версии" : ""),
@@ -268,6 +273,11 @@ const sections: Partial<Record<Resource, Section[]>> = {
       "Длительность аренды",
       hoursField("minHours", "Минимум часов"),
       hoursField("maxHours", "Максимум часов"),
+    ),
+    panel(
+      "Техническое время",
+      { ...field("technicalTimeHours", "Длительность технического времени, ч", "decimal", true), range: [0, 24] },
+      { ...field("technicalTimePercent", "Оплата от средней почасовой ставки рейса, %", "number", true), range: [0, 100] },
     ),
     panel(
       "Коэффициенты стандартного календаря",

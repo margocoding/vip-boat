@@ -3,14 +3,9 @@
 import { useImperativeHandle, useLayoutEffect, useRef, useState, type ReactNode, type Ref } from "react";
 import { flushSync } from "react-dom";
 import type { Language } from "@/data/locale";
+import { t } from "@/i18n/messages";
 import { videoSource } from "@/lib/media-urls";
 import { InlineVideo } from "./InlineVideo";
-
-const labels = {
-  ru: { play: "Смотреть видео", loading: "Загрузка видео…", unavailable: "Не удалось загрузить видео.", retry: "Повторить" },
-  en: { play: "Play video", loading: "Loading video…", unavailable: "The video could not load.", retry: "Retry" },
-  zh: { play: "播放视频", loading: "正在加载视频…", unavailable: "无法加载视频。", retry: "重试" },
-};
 
 export type ExternalMediaHandle = { play: () => void };
 
@@ -21,7 +16,7 @@ export function ExternalMedia({ src, title, language = "ru", poster, ref }: {
   const host = useRef<HTMLDivElement>(null);
   const video = useRef<HTMLVideoElement>(null);
   const source = videoSource(src);
-  const copy = labels[language];
+  const copy = t(language).ui.externalMedia;
   const active = status === "loading" || status === "ready";
   useLayoutEffect(() => {
     const container = host.current;

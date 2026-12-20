@@ -597,6 +597,20 @@ button.featured__feedback { @apply min-h-11 cursor-pointer; }
 .estimate__tariff li[data-high]::before { background: #c8553d; }
 .estimate select[data-high] { border-color: #c8553d; color: #8e3027; }
 .estimate option[data-high] { color: #8e3027; }
+.estimate__date-picker { position: relative; display: grid; gap: 6px; }
+.estimate__date-control { @apply min-h-11 w-full border border-[#9daba7] bg-paper text-start text-ink p-2; border-radius: 0; font: inherit; font-size: 16px; }
+.estimate__date-control[aria-invalid="true"] { border-color: #c8553d; }
+.estimate__calendar { @apply absolute z-20 top-full left-0 mt-1 p-3 border border-rule bg-paper shadow-xl; width: min(340px, calc(100vw - 40px)); }
+.estimate__calendar-header { @apply flex items-center justify-between gap-2 mb-2; }
+.estimate__calendar-header button { @apply grid place-items-center size-9 border border-rule bg-transparent text-xl; }
+.estimate__calendar-weekdays, .estimate__calendar-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; text-align: center; }
+.estimate__calendar-weekdays { @apply mb-1 text-[11px] text-muted; }
+.estimate__calendar-days button, .estimate__calendar-days span { @apply grid place-items-center size-9 justify-self-center rounded-full; }
+.estimate__calendar-days button { @apply bg-transparent text-sm; border: 0; }
+.estimate__calendar-days button[data-high] { @apply bg-[#f7ded8] text-[#8e3027] font-semibold; }
+.estimate__calendar-days button[aria-pressed="true"] { @apply bg-brand text-white; }
+.estimate__calendar-days button:disabled { @apply opacity-35; }
+.estimate__calendar-days button:not(:disabled):hover { outline: 1px solid var(--accent); }
 .external-media__poster > .photo { @apply h-full; }
 .external-media__poster::after { @apply absolute inset-0 bg-[#10232b74]; content: ""; }
 .external-media__action { color: white; }

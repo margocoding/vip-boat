@@ -1,7 +1,8 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
-import { interfaceText, type Language } from "@/data/locale";
+import type { Language } from "@/data/locale";
+import { t } from "@/i18n/messages";
 import { EnquireForm, type EnquireQuote } from "./EnquireForm";
 import { visitCampaign } from "@/lib/campaign";
 
@@ -17,7 +18,7 @@ export function EnquireProvider({ children, language }: { children: React.ReactN
     opener.current = trigger ?? null;
     setRequest(details);
   }, []);
-  const copy = interfaceText[language];
+  const copy = t(language).common;
   useEffect(() => { visitCampaign(); }, []);
 
   useEffect(() => {

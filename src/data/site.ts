@@ -75,6 +75,7 @@ export type SaleListing = {
   builder?: string; model?: string; year?: number; length?: number; priceEur?: number;
   description?: string; specifications?: string[]; photos?: string[]; interiorPhotos?: string[];
   deckPlans?: { title: string; titleEn?: string; titleZh?: string; photo: string }[]; videoLink?: string;
+  tourUrl?: string; tourDesktopUrl?: string; tourDesktopArchiveUrl?: string;
   en?: SaleCopy; zh?: SaleCopy;
 };
 export const saleListings: SaleListing[] = [

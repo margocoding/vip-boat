@@ -1,10 +1,10 @@
-import Link from "next/link";
-import { saleContent, readLanding, saleShownIn, saleText } from "@/lib/content";
+import { saleContent, readLanding, saleShownIn } from "@/lib/content";
 import { sale as defaults, saleCategories, type SaleCategory } from "@/data/site";
 import { Photo } from "./Photo";
+import { SaleCard } from "./SaleCard";
 import { Reveal } from "./Reveal";
 import { EnquireButton } from "./EnquireButton";
-import { localized, type Language } from "@/data/locale";
+import { type Language } from "@/data/locale";
 import { t } from "@/i18n/messages";
 
 export async function SaleSection({ language = "ru" }: { language?: Language }) {
@@ -13,8 +13,6 @@ export async function SaleSection({ language = "ru" }: { language?: Language }) 
   const copy = t(language).sale;
   const sale = { ...defaults, kicker: copy.kicker, title:blocks.saleTitle, text:blocks.saleText, image:blocks.saleImage, steps:blocks.saleSteps };
   const categories = (Object.keys(saleCategories) as SaleCategory[]).map(id => [id, copy.categories[id]] as const);
-  const listing = (item: (typeof saleListings)[number]) => saleText(item, language);
-  const address = (href: string) => href.startsWith("/") ? localized(language, href) : href;
   const groups = Object.fromEntries(categories.map(([id]) => [id, saleListings.filter(item => (item.category ?? "motor-yachts") === id)])) as Record<SaleCategory, typeof saleListings>;
   return (
     <section id="sale" className="sale bg-sand px-page py-section">
@@ -59,16 +57,7 @@ export async function SaleSection({ language = "ru" }: { language?: Language }) 
             <ul className="cards cards--3 sale__cards">
               {groups[id].map((it) => (
                 <li key={it.slug}>
-                  <Link href={address(it.href)} className="card">
-                    <div className="card__media relative block overflow-hidden bg-sand pt-[75%]">
-                      <Photo src={it.image} className="card__photo" label={listing(it).name} />
-                    </div>
-                    <div className="card__body pt-4 pb-0 px-0 wrap-anywhere">
-                      <h3>{listing(it).name}</h3>
-                      <p>{listing(it).meta}</p>
-                      <p className="card__price">{listing(it).price}</p>
-                    </div>
-                  </Link>
+                  <SaleCard item={it} language={language} />
                 </li>
               ))}
             </ul>
