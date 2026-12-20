@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { flushSync } from "react-dom";
-import { interfaceText, type Language } from "@/data/locale";
+import type { Language } from "@/data/locale";
+import { t } from "@/i18n/messages";
 import { ExternalMedia, type ExternalMediaHandle } from "../ExternalMedia";
 import { MediaCarousel } from "../MediaCarousel";
 import { Photo } from "../Photo";
@@ -16,12 +17,6 @@ function subscribeViewport(change: () => void) {
   query.addEventListener("change", change);
   return () => query.removeEventListener("change", change);
 }
-
-const labels = {
-  ru: { photo: "Фото", photos: "Фотографии", all: "Открыть все фотографии", video: "Видео", play: "Смотреть видео", interior: "Интерьер", onBoard: "На борту" },
-  en: { photo: "Photo", photos: "Photos", all: "Open all photos", video: "Video", play: "Play video", interior: "Interior", onBoard: "On board" },
-  zh: { photo: "照片", photos: "照片", all: "查看全部照片", video: "视频", play: "播放视频", interior: "内部", onBoard: "船上" },
-};
 
 type CardMedia = { name: string; label: string; language: Language; photos: ReactNode[]; video?: string };
 
@@ -61,7 +56,7 @@ export function BoatCardMedia({ href, preview, assets, priority, name, label, la
   const slides = photos.map((photo, i) => <Link key={i} className="block h-full" href={href}
     aria-label={name} prefetch={false} tabIndex={-1}>
     {i === 0 && compact !== true && preview
-      ? <CardCover cover={photo} photo={photos[preview.index]} caption={labels[language][preview.kind]} />
+      ? <CardCover cover={photo} photo={photos[preview.index]} caption={t(language).ui.boatCardMedia[preview.kind]} />
       : photo}
   </Link>);
   const desktopFrames = video ? [...slides, <ExternalMedia key="video" src={video} title={name} language={language} />] : slides;
@@ -86,7 +81,7 @@ function MobileCardMedia({ name, label, language, photos, video, slides, showTra
   const trackWidth = useRef(0);
   const [browsing, setBrowsing] = useState(false);
   const [panel, setPanel] = useState<"photos" | "video" | null>(null);
-  const copy = labels[language];
+  const copy = t(language).ui.boatCardMedia;
   const count = photos.length;
   const current = Math.max(0, Math.min(index, count - 1));
 
@@ -150,7 +145,7 @@ function MobileCardMedia({ name, label, language, photos, video, slides, showTra
       }}>
       <header className="card-media-dialog__header flex flex-none items-center justify-between gap-2 py-[5px] pl-4 pr-2.5 border-b border-b-rule">
         <h2>{copy[panel]} · {name}</h2>
-        <button type="button" className="vessel-lightbox__close" aria-label={interfaceText[language].close}
+        <button type="button" className="vessel-lightbox__close" aria-label={t(language).common.close}
           onClick={() => dialog.current?.close()} />
       </header>
       {panel === "photos" ? <ul ref={list} className="card-media-dialog__photos relative grid gap-3 min-h-0 m-0 p-2 overflow-y-auto overscroll-contain list-none">

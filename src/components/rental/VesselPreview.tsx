@@ -3,12 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import type { Language } from "@/data/locale";
+import { t } from "@/i18n/messages";
 
-const labels = {
-  ru: { play: "Включить видео", pause: "Поставить видео на паузу" },
-  en: { play: "Play preview", pause: "Pause preview" },
-  zh: { play: "播放预览", pause: "暂停预览" },
-};
 type Connection = EventTarget & { saveData?: boolean; effectiveType?: string };
 
 function play(video: HTMLVideoElement | null) {
@@ -26,7 +22,7 @@ export function VesselPreview({ url, language }: { url: string; language: Langua
   const [mode, setMode] = useState<"auto" | "play" | "pause">("auto");
   const [automatic, setAutomatic] = useState(false);
   const [view, setView] = useState<"off" | "partial" | "full">("off");
-  const copy = labels[language];
+  const copy = t(language).ui.vesselPreview;
   const shouldPlay = view !== "off" && (mode === "play" || (mode === "auto" && automatic && view === "full"));
 
   useEffect(() => {

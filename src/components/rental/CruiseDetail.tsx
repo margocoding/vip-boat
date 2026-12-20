@@ -1,7 +1,8 @@
 import Link from "next/link";
 import type { EditorialCard } from "@/data/editorial";
 import { azimutTour, bocharovVideo } from "@/data/showcase";
-import { interfaceText, localized, type Language } from "@/data/locale";
+import { localized, type Language } from "@/data/locale";
+import { t } from "@/i18n/messages";
 import type { MediaSettings } from "@/lib/content";
 import { fullSizePhoto, photoKey } from "@/lib/media";
 import { EnquireButton } from "../EnquireButton";
@@ -13,12 +14,6 @@ import { VesselPlans } from "./VesselPlans";
 import { VirtualTour } from "./VirtualTour";
 import { CatalogDetails } from "./CatalogDetails";
 import { ProgramTerms } from "./ProgramTerms";
-
-const copy = {
-  ru: { photos: "Фотографии круиза", places: "Посещаемые места", gallery: "На борту", tour: "Тур по каюте", cabin: "Описание каюты", story: "О круизе", included: "Что входит", pier: "Причал отправления", video: "Видеообзор круиза", map: "Схема маршрута", plan: "Планировка судна", plans: "Маршрут и судно", enquire: "Обсудить круиз" },
-  en: { photos: "Cruise photos", places: "Places to visit", gallery: "On board", tour: "Cabin tour", cabin: "Cabin accommodation", story: "About the cruise", included: "What's included", pier: "Departure pier", video: "Cruise video", map: "Route map", plan: "Deck plan", plans: "Route and deck plans", enquire: "Enquire about this cruise" },
-  zh: { photos: "游轮照片", places: "沿途景点", gallery: "船上设施", tour: "客舱导览", cabin: "客舱介绍", story: "行程介绍", included: "包含项目", pier: "出发码头", video: "游轮视频", map: "线路图", plan: "甲板平面图", plans: "航线与船舶平面图", enquire: "咨询游轮行程" },
-};
 
 export function cruiseMaterials(item: EditorialCard, defaults?: MediaSettings) {
   const shared = item.mediaMode === "shared" ? defaults : undefined;
@@ -35,7 +30,7 @@ export function cruiseMaterials(item: EditorialCard, defaults?: MediaSettings) {
 export function CruiseDetail({ item, sectionName, media, language }: {
   item: EditorialCard; sectionName: string; media: ReturnType<typeof cruiseMaterials>; language: Language;
 }) {
-  const l = copy[language];
+  const l = t(language).ui.cruiseDetail;
   const name = item.name[language];
   const groupLabels = { title: l.photos, exterior: l.places, interior: item.galleryTitle?.[language] || l.gallery };
   const places = new Set(media.places.map(photoKey));
@@ -60,7 +55,7 @@ export function CruiseDetail({ item, sectionName, media, language }: {
   const programPhoto = item.cabinPhoto || media.onboard.find(asset => photoKey(asset) !== photoKey(item.image));
   return <article className="interior-content vessel-detail cruise-detail">
     <nav className="vessel-detail__trail flex flex-wrap gap-2 mb-3 text-muted text-[13px]" aria-label={sectionName}>
-      <Link href={localized(language)}>{interfaceText[language].home}</Link><span aria-hidden="true">/</span>
+      <Link href={localized(language)}>{t(language).common.home}</Link><span aria-hidden="true">/</span>
       <Link href={localized(language, "/cruises")}>{sectionName}</Link>
     </nav>
     <VesselGallery name={name} language={language} groupLabels={groupLabels} photos={photos} previews={previews}
@@ -76,7 +71,7 @@ export function CruiseDetail({ item, sectionName, media, language }: {
     <div className="vessel-actions flex items-center flex-wrap gap-2 pt-3.5 pb-4 px-0 border-b border-b-rule"><EnquireButton note={name}>{l.enquire}</EnquireButton>
       <ProgramTerms item={item} language={language} />
       {media.video && <a className="plain-link" href="#cruise-video">{l.video} ↓</a>}
-      {item.menu && <a className="plain-link" href={item.menu} download>{interfaceText[language].menu} ↓</a>}
+      {item.menu && <a className="plain-link" href={item.menu} download>{t(language).common.menu} ↓</a>}
     </div>
     <div className="cruise-detail__body grid">
       <div className="cruise-detail__story grid min-w-0">
@@ -95,10 +90,7 @@ export function CruiseDetail({ item, sectionName, media, language }: {
         {media.video && <section id="cruise-video"><h2 className="vessel-section-title">{l.video}</h2>
           <div className="vessel-video__player"><ExternalMedia src={media.video} title={l.video + " · " + name} language={language}
             poster={<Photo src={item.image} sizes="(max-width: 860px) 90vw, 55vw" />} /></div>
-          {media.video === bocharovVideo && <p className="media-credit">{{
-            ru: "В кадре — прогулка на теплоходе «Политрук Бочаров».",
-            en: "Filmed aboard the motor ship Politruk Bocharov.", zh: "拍摄于博恰罗夫号游船。",
-          }[language]}</p>}
+          {media.video === bocharovVideo && <p className="media-credit">{t(language).ui.cruiseVideoCredit}</p>}
         </section>}
       </div>
       <PierMap title={l.pier} pier={item.pier} video={item.pierVideo} language={language} />

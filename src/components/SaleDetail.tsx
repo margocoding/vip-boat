@@ -6,12 +6,13 @@ import { EnquireButton } from "@/components/EnquireButton";
 import { VesselFacts } from "@/components/rental/VesselFacts";
 import { VesselPlans } from "@/components/rental/VesselPlans";
 import { description } from "@/components/rental/CatalogDetails";
-import { interfaceText, localized, type Language } from "@/data/locale";
+import { localized, type Language } from "@/data/locale";
 import type { SaleListing } from "@/data/site";
 import { fullSizePhoto } from "@/lib/media";
 import { httpsUrl } from "@/lib/media-urls";
 import { saleText } from "@/lib/content";
 import { t } from "@/i18n/messages";
+import { VirtualTour } from "@/components/rental/VirtualTour";
 
 export function SaleDetail({ item, language }: { item: SaleListing & { slug: string }; language: Language }) {
   const copy = t(language);
@@ -29,7 +30,7 @@ export function SaleDetail({ item, language }: { item: SaleListing & { slug: str
   }));
   const video = item.videoLink ? httpsUrl(item.videoLink) : undefined;
   return <>
-    <InteriorHeading title={text.name} subtitle={text.meta} home={{ href: localized(language), label: interfaceText[language].home }}
+    <InteriorHeading title={text.name} subtitle={text.meta} home={{ href: localized(language), label: copy.common.home }}
       parent={{ href: localized(language, "/prodazha-yacht"), label: copy.pages["prodazha-yacht"].title }} />
     <div className="interior-content sale-detail">
       <article className="editorial-feature">
@@ -43,6 +44,12 @@ export function SaleDetail({ item, language }: { item: SaleListing & { slug: str
           <VesselFacts specifications={text.specifications} amenities={[]} language={language} />
         </div>
       </article>
+      {item.tourUrl && <section className="vessel-detail__tour mt-8">
+        <h2 className="vessel-section-title">3D-тур · {text.name}</h2>
+        <VirtualTour url={item.tourUrl} name={text.name} language={language}
+          desktopUrl={item.tourDesktopUrl} desktopArchiveUrl={item.tourDesktopArchiveUrl}
+          preview={<Photo src={photos[1] ?? photos[0]} label={text.name} sizes="(max-width: 680px) 44vw, 18vw" />} />
+      </section>}
       {text.description && <section className="catalog-details max-w-[78ch] wrap-anywhere" lang={language}>
         <h2 className="vessel-section-title">{labels.about}</h2>
         {description(text.description, copy.details.illustration)}

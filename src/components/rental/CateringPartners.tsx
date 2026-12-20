@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { editorial } from "@/data/editorial";
-import { interfaceText, localized, type Language } from "@/data/locale";
+import { localized, type Language } from "@/data/locale";
+import { t } from "@/i18n/messages";
 import { partnerText, readPartners, type Partner } from "@/lib/content";
 import { descriptionTeaser, isLongDescription } from "@/lib/editorial-copy";
 import { EnquireButton } from "../EnquireButton";
@@ -9,15 +10,9 @@ import { MediaCarousel } from "../MediaCarousel";
 import { Photo } from "../Photo";
 import { InteriorHeading } from "./InteriorHeading";
 
-const copy = {
-  ru: { title: "Кейтеринг от партнёров", ask: "Подобрать меню", description: "Подберём меню и формат подачи под ваше мероприятие на воде.", details: "Посмотреть меню", photos: "Фото и видео", menus: { banquet: "Банкетное меню", reception: "Фуршетное меню", lunch: "Меню обедов" } },
-  en: { title: "Catering partners", ask: "Discuss your menu", description: "We help you pick a menu and service style for your event on the water.", details: "View menus", photos: "Photos and video", menus: { banquet: "Banquet menu", reception: "Reception menu", lunch: "Lunch menu" } },
-  zh: { title: "餐饮合作伙伴", ask: "咨询菜单", description: "我们将为您的水上活动提供菜单及餐饮服务建议。", details: "查看菜单", photos: "图片与视频", menus: { banquet: "宴会菜单", reception: "酒会菜单", lunch: "午餐菜单" } },
-};
-
 export async function CateringPartners({ language }: { language: Language }) {
   const partners = await readPartners();
-  const labels = copy[language];
+  const labels = t(language).ui.cateringPartners;
   return (
     <section className="catering-partners">
       <h2 className="h2">{labels.title}</h2>
@@ -43,7 +38,7 @@ export async function CateringPartners({ language }: { language: Language }) {
 }
 
 export function CateringPartnerDetail({ partner: source, language }: { partner: Partner; language: Language }) {
-  const labels = copy[language];
+  const labels = t(language).ui.cateringPartners;
   const text = partnerText(source, language);
   const partner = { ...source, name: text.name };
   const frames = partner.photos.map((asset, index) => <Photo key={asset} src={asset} label={partner.name} sizes="(max-width: 860px) 94vw, 55vw" priority={index === 0} />);
@@ -52,7 +47,7 @@ export function CateringPartnerDetail({ partner: source, language }: { partner: 
   const menus = Object.entries(partner.menus) as [keyof Partner["menus"], string | undefined][];
   const description = text.description;
   return <>
-    <InteriorHeading title={partner.name} home={{ href: localized(language), label: interfaceText[language].home }}
+    <InteriorHeading title={partner.name} home={{ href: localized(language), label: t(language).common.home }}
       parent={{ href: localized(language, "/catering"), label: editorial.catering.title[language] }} />
     <div className="interior-content">
       <article className={frames.length ? "editorial-feature" : "partner-note"} data-long-copy={isLongDescription(description, language) || undefined}>

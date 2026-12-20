@@ -8,6 +8,7 @@ import { publicMediaUrl, videoSource } from "@/lib/media-urls";
 import { BoatCardMedia } from "./BoatCardMedia";
 import { CatalogRating } from "./CatalogRating";
 import { vesselName } from "@/data/pages";
+import { t } from "@/i18n/messages";
 
 export function BoatCard({ vessel, language = "ru", heading: Heading = "h3", priority = false }: {
   vessel: RentalVessel;
@@ -19,11 +20,7 @@ export function BoatCard({ vessel, language = "ru", heading: Heading = "h3", pri
   const name = vesselName(vessel, language);
   const video = videoSource(vessel.previewVideo || "") ?? videoSource(vessel.video || "");
   const path = localized(language, href);
-  const copy = {
-    ru: { from: "от", hour: "час", metre: "м", guests: "гостей", buffet: "Фуршет", banquet: "Банкет", tables: "Столов", chairs: "Стульев", media: "Галерея" },
-    en: { from: "from", hour: "hour", metre: "m", guests: "guests", buffet: "Reception", banquet: "Banquet", tables: "Tables", chairs: "Chairs", media: "Gallery" },
-    zh: { from: "起价", hour: "小时", metre: "米", guests: "位客人", buffet: "酒会", banquet: "宴会", tables: "桌", chairs: "椅", media: "图片" },
-  }[language];
+  const copy = t(language).ui.boatCard;
   const photos = images.filter(asset => responsivePhoto(asset, "") || publicMediaUrl(asset));
   const preview = cardPreview(vessel.slug, photos, vessel.interiorImages);
   return (

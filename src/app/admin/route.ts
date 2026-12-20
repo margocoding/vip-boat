@@ -180,6 +180,7 @@ function estimate(raw?: string) {
     const breakdown = dl([
       [services.length ? "Формат" : "Услуги", Array.isArray(q.options) ? (services.length ? q.options[0] : q.options.join(", ")) : ""],
       ["Аренда", typeof q.hire === "number" ? cash(q.hire) : ""],
+      ["Техническое время", typeof q.technicalTime === "number" ? cash(q.technicalTime) : ""],
       ["Кейтеринг", typeof q.food === "number" ? cash(q.food) : ""],
       ...services,
     ]);

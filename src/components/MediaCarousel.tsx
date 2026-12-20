@@ -2,12 +2,7 @@
 
 import { isValidElement, useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import type { Language } from "@/data/locale";
-
-const labels = {
-  ru: { previous: "Предыдущий кадр", next: "Следующий кадр", pause: "Остановить перелистывание", play: "Возобновить перелистывание", videoPlay: "Включить видео", videoPause: "Приостановить видео", loading: "Загрузка…", error: "Не удалось загрузить фото.", retry: "Повторить" },
-  en: { previous: "Previous slide", next: "Next slide", pause: "Pause slideshow", play: "Resume slideshow", videoPlay: "Play video", videoPause: "Pause video", loading: "Loading…", error: "Could not load the photo.", retry: "Retry" },
-  zh: { previous: "上一张", next: "下一张", pause: "暂停轮播", play: "继续轮播", videoPlay: "播放视频", videoPause: "暂停视频", loading: "正在加载…", error: "照片加载失败。", retry: "重试" },
-};
+import { t } from "@/i18n/messages";
 const interval = 5500;
 const clipHandoff = 1.5;
 const clipStartTimeout = 6000;
@@ -48,7 +43,7 @@ export function MediaCarousel({ frames, label, language = "ru", autoplay = false
   const finger = useRef<{ x: number; y: number } | null>(null);
   const swipedAt = useRef(0);
   const pointerAction = useRef<"requested" | "stopped" | null>(null);
-  const copy = labels[language];
+  const copy = t(language).ui.mediaCarousel;
   const count = frames.length;
   const target = Math.max(0, Math.min(count - 1, index));
   const content = frames[target];

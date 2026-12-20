@@ -50,10 +50,12 @@ async function readBook() {
 
 function effective(book: PricingBook, section?: FleetSection) {
   const own = section && book.categories[section];
-  if (own?.config) return { config: own.config, revision: own.revision, inherited: false };
-  const config = section === "arenda-teplohoda" && book.common.config.minHoursRules === undefined
-    ? { ...book.common.config, minHoursRules: riverboatMinHours }
-    : book.common.config;
+  const source = own?.config ?? book.common.config;
+  const normalized = pricingSchema.parse({ ...defaultCalculator, ...source });
+  const config = section === "arenda-teplohoda" && normalized.minHoursRules === undefined
+    ? { ...normalized, minHoursRules: riverboatMinHours }
+    : normalized;
+  if (own?.config) return { config, revision: own.revision, inherited: false };
   return {
     config,
     revision: Math.max(book.common.revision, own?.revision ?? 0),

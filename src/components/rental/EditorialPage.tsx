@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { type EditorialCard, type EditorialSection } from "@/data/editorial";
-import { interfaceText, localized, type Language } from "@/data/locale";
+import { localized, type Language } from "@/data/locale";
 import { readMediaSettings, editorialContent } from "@/lib/content";
 import { descriptionTeaser, isLongDescription } from "@/lib/editorial-copy";
 import { EnquireButton } from "../EnquireButton";
@@ -14,17 +14,12 @@ import { RouteMedia } from "./RouteMedia";
 import { fullSizePhoto, photoKey } from "@/lib/media";
 import { CatalogDetails } from "./CatalogDetails";
 import { ProgramTerms } from "./ProgramTerms";
-
-const copy = {
-  ru: { details: "Подробнее", menu: "Скачать меню", choose: "Подобрать судно", format: "Обсудить формат" },
-  en: { details: "View details", menu: "Download menu (in Russian)", choose: "Explore the fleet", format: "Discuss the event" },
-  zh: { details: "查看详情", menu: "下载菜单（俄语）", choose: "选择船只", format: "咨询活动安排" },
-};
+import { t } from "@/i18n/messages";
 
 export async function EditorialPage({ section, language, slug }: { section: EditorialSection; language: Language; slug?: string }) {
   const collection = await editorialContent(section, language);
-  const labels = copy[language];
-  const nav = interfaceText[language];
+  const labels = t(language).ui.editorialPage;
+  const nav = t(language).common;
   const selected = collection.items.find(item => item.slug === slug);
   const cruise = section === "cruises" ? await readMediaSettings() : undefined;
   if (selected && section === "cruises") return <CruiseDetail item={selected} language={language}

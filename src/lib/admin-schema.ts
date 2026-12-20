@@ -63,23 +63,41 @@ const configuration = z.strictObject({
 });
 const factor = z.number().positive().max(20);
 const monthDay = z.string().refine(value => z.iso.date().safeParse("2000-" + value).success, "Укажите существующие день и месяц.");
+const rateDate = z.string().refine(value =>
+  z.iso.date().safeParse(value).success || monthDay.safeParse(value).success,
+  "Укажите день и месяц либо точную дату в формате ГГГГ-ММ-ДД.",
+);
 const seasonRange = z.strictObject({ from: monthDay, to: monthDay, factor }).nullable();
+const hourlyPrice = z.strictObject({
+  label: required(120),
+  season: z.enum(["spring", "summer", "peak", "autumn"]).optional(),
+  from: rateDate,
+  to: rateDate,
+  startHour: integer(0, 23),
+  endHour: integer(1, 24),
+  weekdayPrice: integer(1, 10000000),
+  weekendPrice: integer(1, 10000000),
+})
+  .refine(row => row.startHour !== row.endHour, "Начало и конец интервала должны отличаться.")
+  .refine(row => row.from.length !== 10 || row.to.length !== 10 || row.from <= row.to, "Конец периода не может быть раньше начала.")
+  .refine(row => !row.season || (row.from.length === 5 && row.to.length === 5), "Сезонный тариф должен повторяться каждый год.");
 const rentalRates = z.strictObject({
-  seasons: z.strictObject({ spring: seasonRange, summer: seasonRange, peak: seasonRange, autumn: seasonRange }),
-  weekend: factor,
+  seasons: z.strictObject({ spring: seasonRange, summer: seasonRange, peak: seasonRange, autumn: seasonRange }).optional(),
+  weekend: factor.optional(),
   timeBand: z.strictObject({ startHour: integer(0, 23), endHour: integer(0, 24), factor })
-    .refine(range => range.startHour !== range.endHour, "Начало и конец интервала должны отличаться."),
+    .refine(range => range.startHour !== range.endHour, "Начало и конец интервала должны отличаться.").optional(),
   specialDates: z.array(z.strictObject({
     label: required(120), from: z.iso.date(), to: z.iso.date(),
     price: integer(1, 10000000).optional(), factor: factor.optional(),
   }).refine(row => (row.price === undefined) !== (row.factor === undefined), "Укажите для события либо цену за час, либо коэффициент.")).max(366),
+  hourlyPrices: z.array(hourlyPrice).max(366).optional(),
 }).superRefine(({ seasons, specialDates }, ctx) => {
   const regular = ["spring", "summer", "autumn"] as const;
   for (const [index, key] of regular.entries()) {
-    const range = seasons[key];
+    const range = seasons?.[key];
     if (!range) continue;
     for (const other of regular.slice(0, index)) {
-      const previous = seasons[other];
+      const previous = seasons?.[other];
       if (previous && (inSeason(range.from, previous) || inSeason(previous.from, range))) {
         ctx.addIssue({ code: "custom", path: ["seasons", key], message: "Пересекаются сезоны «" + seasonNames[other] + "» и «" + seasonNames[key] + "»." });
       }
@@ -120,8 +138,10 @@ export const vesselSchema = z
       .refine((v) => !v || videoSource(v)?.direct, "Для превью нужен файл MP4/WebM.")
       .optional(),
     tourUrl: text(1500)
-      .refine((v) => !v || !!httpsUrl(v), "Для 3D-тура нужна ссылка HTTPS.")
+      .refine((v) => !v || !!publicMediaUrl(v), "Для 3D-тура укажите HTTPS-ссылку или локальный путь к туру.")
       .optional(),
+    tourDesktopUrl: text(1500).refine(v => !v || !!publicMediaUrl(v), "Для desktop-тура укажите HTTPS-ссылку или локальный путь к файлу.").optional(),
+    tourDesktopArchiveUrl: text(1500).refine(v => !v || !!publicMediaUrl(v), "Для архива desktop-тура укажите HTTPS-ссылку или локальный путь к файлу.").optional(),
     video: optionalVideo,
     pierVideo: optionalVideo,
     pier: z
@@ -236,6 +256,9 @@ export const saleSchema = z.strictObject({
   interiorPhotos: z.array(photo).max(80).optional(),
   deckPlans: z.array(z.strictObject({ title: required(80), titleEn: text(80).optional(), titleZh: text(80).optional(), photo })).max(20).optional(),
   videoLink: optionalLink,
+  tourUrl: text(1500).refine(v => !v || !!publicMediaUrl(v), "Для 3D-тура укажите HTTPS-ссылку или локальный путь к туру.").optional(),
+  tourDesktopUrl: text(1500).refine(v => !v || !!publicMediaUrl(v), "Для desktop-тура укажите HTTPS-ссылку или локальный путь к файлу.").optional(),
+  tourDesktopArchiveUrl: text(1500).refine(v => !v || !!publicMediaUrl(v), "Для архива desktop-тура укажите HTTPS-ссылку или локальный путь к файлу.").optional(),
   en: saleCopy,
   zh: saleCopy,
 });
@@ -322,6 +345,8 @@ export const pricingSchema = z
     season: z.number().positive().max(20),
     weekend: z.number().positive().max(20),
     evening: z.number().positive().max(20),
+    technicalTimeHours: z.number().min(0).max(24),
+    technicalTimePercent: integer(0, 100),
     buffetEnabled: z.boolean(),
     buffetPerGuest: fee,
     buffetMinimum: fee,

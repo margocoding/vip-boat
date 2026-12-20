@@ -6,8 +6,6 @@ import { isLanguage, languages, localized, type Language } from "@/data/locale";
 import { t } from "@/i18n/messages";
 import "./site.css";
 
-const names: Record<Language, string> = { ru: "Русский", en: "English", zh: "简体中文" };
-
 async function pageLanguage(): Promise<Language> {
   const value = (await headers()).get("x-vip-language") ?? "ru";
   return isLanguage(value) ? value : "ru";
@@ -30,7 +28,7 @@ export default async function GlobalNotFound() {
             <nav className="locale-switch" aria-label={copy.language}>
               {languages.filter(item => item !== language).map(item => {
                 const tag = item === "zh" ? "zh-Hans" : item;
-                return <Link key={item} href={localized(item)} lang={tag} hrefLang={tag} prefetch={false}>{names[item]}</Link>;
+                return <Link key={item} href={localized(item)} lang={tag} hrefLang={tag} prefetch={false}>{t(language).languageNames[item]}</Link>;
               })}
             </nav>
           </div>

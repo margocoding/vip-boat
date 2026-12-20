@@ -1,3 +1,6 @@
+import type { Language } from "@/data/locale";
+import { t } from "@/i18n/messages";
+
 type Fact = { label: string; value?: string };
 
 function parseFact(row: string): Fact {
@@ -5,8 +8,8 @@ function parseFact(row: string): Fact {
   return match && match[1] ? { label: match[1].trim(), value: match[2].trim() } : { label: row.trim() };
 }
 
-export function VesselFacts({ specifications = [], amenities, language = "ru" }: { specifications?: string[]; amenities: string[]; language?: "ru" | "en" | "zh" }) {
-  const labels = { ru: ["Характеристики", "Удобства на борту"], en: ["Specifications", "Amenities on board"], zh: ["船只参数", "船上设施"] }[language];
+export function VesselFacts({ specifications = [], amenities, language = "ru" }: { specifications?: string[]; amenities: string[]; language?: Language }) {
+  const labels = t(language).ui.vesselFacts;
   const rows = specifications.filter(row => row.trim()).map(parseFact);
   const facts = rows.filter(row => row.value !== undefined);
   const normalize = (text: string) => text.trim().toLocaleLowerCase("ru");

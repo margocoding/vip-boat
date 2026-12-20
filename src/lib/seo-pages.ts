@@ -1,9 +1,8 @@
 import { cache } from "react";
 import { documents, documentPreviews, editorial, isEditorialSection, type EditorialSection } from "@/data/editorial";
-import { interfaceText, languages, localized, type Language } from "@/data/locale";
+import { languages, localized, type Language } from "@/data/locale";
 import { defaultFleetPageSize, fleetPagePath, fleetSectionCopy, fleetSections, isFleetSection } from "@/data/rental";
 import { supplementary, boatSummary, vesselName } from "@/data/pages";
-import { enquiryText } from "@/data/enquiries";
 import { t } from "@/i18n/messages";
 import { fleetContent, vesselRows, editorialRows, readSite, partnerRows, readMediaSettings, partnerText, homeHero, vesselShownIn, programShownIn, saleRows, salePage, saleShownIn, saleText } from "./content";
 import { sourceSeo } from "./catalog-source";
@@ -23,7 +22,7 @@ export function splitPage(address: string) {
 }
 
 export const pageInfo = cache(async (language: Language, path: string): Promise<PageInfo | undefined> => {
-  const copy = interfaceText[language];
+  const copy = t(language).common;
   if (path === "/") {
     const site = await readSite();
     const text = language === "ru" ? { title: site.heroTitle.join(" "), description: site.heroText } : await homeHero(language);
@@ -71,7 +70,7 @@ export const pageInfo = cache(async (language: Language, path: string): Promise<
   }
   if (slug || sub) return;
   if (section === "contacts") return { name: copy.contact, description: `${copy.contact} · Vip Boat · ${(await readSite()).phone}`, type: "ContactPage" };
-  if (section === "spasibo") return { name: enquiryText[language].title, description: enquiryText[language].received, noindex: true };
+  if (section === "spasibo") return { name: t(language).enquiries.title, description: t(language).enquiries.received, noindex: true };
   if (section === "izbrannoe") return { name: copy.favorites, description: copy.favorites, noindex: true };
   if (section === "prodazha-yacht" || section === "sudovladeltsam") {
     const p = t(language).pages[section];
@@ -94,10 +93,10 @@ export const pageDirectory = cache(async (): Promise<PageLink[]> => {
   ]);
   const pages: PageLink[] = [];
   for (const language of languages) {
-    const copy = interfaceText[language];
+    const copy = t(language).common;
     const add = (path: string, name: string, noindex = false, draft = false) => pages.push({ address: localized(language, path), name, noindex, draft });
     add("/", language === "ru" ? home.heroTitle.join(" ") : (await homeHero(language)).title);
-    add("/contacts", copy.contact); add("/izbrannoe", copy.favorites, true); add("/spasibo", enquiryText[language].title, true);
+    add("/contacts", copy.contact); add("/izbrannoe", copy.favorites, true); add("/spasibo", t(language).enquiries.title, true);
     for (const section of Object.keys(fleetSections)) if (isFleetSection(section)) {
       const count = boats.filter(boat => boat.section === section && boat.published && vesselShownIn(boat, language)).length;
       const pages = Math.max(1, Math.ceil(count / defaultFleetPageSize));

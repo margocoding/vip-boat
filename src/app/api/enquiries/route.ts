@@ -1,5 +1,5 @@
-import { isLanguage, localized } from "@/data/locale";
-import { enquiryText, pastRentalDateText } from "@/data/enquiries";
+import { isLanguage, localized, type Language } from "@/data/locale";
+import { t } from "@/i18n/messages";
 import { acceptEnquiry, PastRentalDate } from "@/lib/enquiry-service";
 import { Problem, fields, problem } from "@/lib/management";
 import { readBody, readUrlEncoded } from "@/lib/urlencoded";
@@ -9,7 +9,7 @@ export async function POST(request: Request) {
   const json = request.headers.get("content-type")?.split(";")[0] === "application/json";
   const wantsJson = json || request.headers.get("accept")?.includes("application/json");
   if (request.headers.get("sec-fetch-site") === "cross-site") return new Response(null, { status: 403 });
-  let language: "ru" | "en" | "zh" = "ru";
+  let language: Language = "ru";
   try {
     let form: URLSearchParams | null;
     if (json) {
@@ -43,7 +43,7 @@ export async function POST(request: Request) {
       : new Response(null, { status: 303, headers: { Location: location } });
   } catch (error) {
     if (error instanceof PastRentalDate) {
-      const message = pastRentalDateText[language];
+      const message = t(language).enquiries.pastDate;
       return wantsJson ? Response.json({ code: "past_date", error: message }, { status: 422 }) : new Response(message, { status: 422 });
     }
     const failure = problem(error);
@@ -51,9 +51,9 @@ export async function POST(request: Request) {
     const status = !json && failure.status === 422 ? 400 : failure.status;
     return wantsJson
       ? Response.json(
-          { error: enquiryText[language].failure, ...(json ? { detail: failure.message } : {}) },
+          { error: t(language).enquiries.failure, ...(json ? { detail: failure.message } : {}) },
           { status },
         )
-      : new Response(enquiryText[language].failure, { status });
+      : new Response(t(language).enquiries.failure, { status });
   }
 }
