@@ -412,6 +412,7 @@ export const selectionSchema = z.strictObject({
   hours: integer(1, 24),
   guests: integer(1, 1000),
   catering: z.enum(["none", "buffet", "banquet"]),
+  technicalTime: z.boolean().default(false),
   extras: z
     .array(slug)
     .max(maxCalculatorServices)

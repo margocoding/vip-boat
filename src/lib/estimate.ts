@@ -108,6 +108,7 @@ export type RentalSelection = {
   guests: number;
   catering: CateringOption;
   extras: string[];
+  technicalTime: boolean;
 };
 
 const moscowClock = new Intl.DateTimeFormat("en-GB", {
@@ -169,6 +170,12 @@ export function minimumHours(config: RentalCalculator, date: string, hour: numbe
   return Math.min(minimum, config.maxHours);
 }
 
+export function technicalTimeCharge(hire: number, hours: number, config: CalculatorConfig) {
+  return hours > 0
+    ? Math.round((hire / hours) * config.technicalTimeHours * config.technicalTimePercent / 100)
+    : 0;
+}
+
 export function estimateRental(
   vessel: RentalPricing,
   selection: RentalSelection,
@@ -207,9 +214,7 @@ export function estimateRental(
   for (let offset = 0; offset < hours; offset++) {
     hire += hourlyRate(vessel.price, new Date(firstHour.getTime() + offset * 3600000), rates);
   }
-  const technicalTime = hours > 0
-    ? Math.round((hire / hours) * config.technicalTimeHours * config.technicalTimePercent / 100)
-    : 0;
+  const technicalTime = selection.technicalTime ? technicalTimeCharge(hire, hours, config) : 0;
   const food = Math.max(catering.minimum, catering.perGuest * guests);
   return { hire, technicalTime, food, extras, total: hire + technicalTime + food + extras.reduce((sum, item) => sum + item.price, 0) };
 }

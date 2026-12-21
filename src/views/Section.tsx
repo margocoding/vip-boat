@@ -2,7 +2,7 @@ import { PageSchema } from "@/components/PageSchema";
 import { supplementary, vesselName } from "@/data/pages";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { editorial, documents, documentPreviews, isEditorialSection } from "@/data/editorial";
+import { editorial, documents, isEditorialSection } from "@/data/editorial";
 import { localized, type Language } from "@/data/locale";
 import { pageMetadata } from "@/lib/metadata";
 import { EditorialPage } from "@/components/rental/EditorialPage";
@@ -13,6 +13,7 @@ import { SaleSection } from "@/components/SaleSection";
 import { Photo } from "@/components/Photo";
 import { editorialContent, fleetPaths, readMediaSettings, readSite } from "@/lib/content";
 import { FavoritesList } from "@/components/rental/Favorites";
+import { LegalDocument } from "@/components/LegalDocument";
 import { socialLabel, t } from "@/i18n/messages";
 
 export type SectionProps = { params: Promise<{ section: string }> };
@@ -64,6 +65,7 @@ async function SectionContent({ language, params }: SectionProps & { language: L
       <div className="interior-content contact-page">
         <a href={site.phoneHref}>{site.phone}</a>
         {site.email && <a href={"mailto:" + site.email}>{site.email}</a>}
+        <address className="not-italic">{site.legal.address}</address>
         {language === "ru" && <p>{site.legal.owner}</p>}
         <div className="editorial-actions">{site.socials.slice(0, 2).map(item => <a key={item.label} className="link-arrow" href={item.href}>{socialLabel(item.label, language)} ↗</a>)}</div>
       </div>
@@ -96,8 +98,7 @@ async function SectionContent({ language, params }: SectionProps & { language: L
     <>
       <InteriorHeading title={documents[section]} />
       <div className="interior-content document-page max-w-[860px]">
-        <p>{documentPreviews[section]}</p>
-        <p className="media-credit">{pageCopy.documentNote} <Link href="/contacts">{pageCopy.requestDocument}</Link></p>
+        <LegalDocument slug={section} />
       </div>
     </>
     );

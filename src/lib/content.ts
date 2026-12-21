@@ -242,7 +242,7 @@ export const readSite = cache(async () => {
     heroTitle: site.heroTitle, heroText: "Прогулки с капитаном по Петербургу, Неве и Финскому заливу.",
     heroPhotos: ["hero", "meridian-381", "alta"],
   });
-  return { ...site, ...config, heroPhotos: config.heroPhotos.map(restoreHeroSlide), phoneHref: "tel:" + config.phone.replace(/[^+0-9]/g, "") };
+  return { ...site, ...config, email: config.email || site.email, heroPhotos: config.heroPhotos.map(restoreHeroSlide), phoneHref: "tel:" + config.phone.replace(/[^+0-9]/g, "") };
 });
 
 type ForeignHome = { city?: string; heroTitle?: string; heroText?: string };

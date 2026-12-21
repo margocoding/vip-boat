@@ -7,6 +7,7 @@ import { EnquireProvider } from "@/components/EnquireProvider";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { VisitorChat } from "@/components/VisitorChat";
+import { CookieConsent } from "@/components/CookieConsent";
 import type { Language } from "@/data/locale";
 import { t } from "@/i18n/messages";
 import { origin } from "@/lib/metadata";
@@ -67,6 +68,7 @@ export default async function SiteLayout({ children, language }: { children: Rea
           <Header language={language} site={{ name, phone, phoneHref, socials }} />
           <main id="main-content" tabIndex={-1}>{children}</main>
           <Footer language={language} />
+          <CookieConsent language={language} />
           <VisitorChat language={language} />
         </EnquireProvider>
       </body>

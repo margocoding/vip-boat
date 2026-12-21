@@ -2,7 +2,7 @@
 
 import { useId, useRef, useState } from "react";
 import type { Language } from "@/data/locale";
-import { calculatorRates, cateringCapacity, cateringOptions, estimateRental, minimumHours, moscowRentalTime, nextRentalStart, serviceLabel, type PublishedCalculator, type RentalPricing, type RentalSelection } from "@/lib/estimate";
+import { calculatorRates, cateringCapacity, cateringOptions, estimateRental, minimumHours, moscowRentalTime, nextRentalStart, serviceLabel, technicalTimeCharge, type PublishedCalculator, type RentalPricing, type RentalSelection } from "@/lib/estimate";
 import { elevatedDate, elevatedHour, elevatedTime, hourlyRate, isWeekend, seasonOf, specialDate } from "@/lib/vessel-rates";
 import { rub } from "@/lib/img";
 import { t } from "@/i18n/messages";
@@ -22,6 +22,7 @@ export function RentalEstimate({ vessel, config, language, onEnquire }: {
     guests: Math.min(8, vessel.capacity),
     catering: "none",
     extras: [],
+    technicalTime: false,
   }));
   const [calendarOpen, setCalendarOpen] = useState(false);
   const [calendarMonth, setCalendarMonth] = useState(() => selection.date.slice(0, 7));
@@ -32,6 +33,7 @@ export function RentalEstimate({ vessel, config, language, onEnquire }: {
   const minimum = minimumHours(config, selection.date, selection.hour);
   const chosen = { ...selection, hours: Math.max(selection.hours, minimum) };
   const estimate = pastDate ? null : estimateRental(vessel, chosen, config);
+  const technicalTimePrice = estimate ? technicalTimeCharge(estimate.hire, chosen.hours, config) : 0;
   const clock = (hour: number) => String(hour % 24).padStart(2, "0") + ":00";
   const validDate = /^\d{4}-\d{2}-\d{2}$/.test(selection.date);
   const special = validDate ? specialDate(selection.date, rates) : undefined;
@@ -201,8 +203,13 @@ export function RentalEstimate({ vessel, config, language, onEnquire }: {
               </div>
             )}
           </fieldset>}
-          {services.length > 0 && <fieldset>
+          {(services.length > 0 || (config.technicalTimeHours > 0 && config.technicalTimePercent > 0)) && <fieldset>
             <legend>{copy.extras}</legend>
+            {config.technicalTimeHours > 0 && config.technicalTimePercent > 0 && <label className="estimate__extra grid gap-2.5 min-h-11 border-b border-b-rule text-sm cursor-pointer">
+              <input type="checkbox" checked={selection.technicalTime} onChange={e => update("technicalTime", e.target.checked)} />
+              <span>{copy.technicalTime(config.technicalTimeHours, config.technicalTimePercent)}</span>
+              <span>{estimate ? rub(technicalTimePrice) : "—"}</span>
+            </label>}
             {services.map(item => (
               <label className="estimate__extra grid gap-2.5 min-h-11 border-b border-b-rule text-sm cursor-pointer" key={item.id}>
                 <input type="checkbox" value={item.id} checked={selection.extras.includes(item.id)} onChange={e =>
