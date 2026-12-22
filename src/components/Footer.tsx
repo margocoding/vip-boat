@@ -41,6 +41,7 @@ export async function Footer({ language }: { language: Language }) {
             {site.phone}
           </a>
           {site.email && <a href={`mailto:${site.email}`}>{site.email}</a>}
+          <address className="not-italic text-muted text-sm">{site.legal.address}</address>
           <ul className="footer__socials flex gap-4.5 flex-wrap mt-3.5 text-[13px] tracking-[0.08em]">
             {site.socials.map((s) => (
               <li key={s.label}>

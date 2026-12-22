@@ -1,6 +1,7 @@
 import type { Language } from "./locale";
 import type { CatalogCopy } from "./types";
 import { moscowCruiseMedia } from "./showcase";
+import { occasionPages } from "./occasions";
 
 type Localized = Record<Language, string>;
 export type EditorialCard = CatalogCopy & {
@@ -92,6 +93,7 @@ export const editorial: Record<EditorialSection, { title: Localized; description
         name: { ru: "Корпоратив", en: "Corporate event", zh: "企业活动" },
         description: { ru: "Фуршет и программа на борту для команды и гостей.", en: "A reception and entertainment on board for your team and guests.", zh: "为团队和宾客安排船上酒会与娱乐节目。" },
       },
+      ...occasionPages.filter(page => !["wedding", "corporate"].includes(page.slug)),
     ] satisfies EditorialCard[],
   },
   cruises: {
@@ -153,10 +155,10 @@ export const documents: Record<string, string> = {
 };
 
 export const documentPreviews: Record<string, string> = {
-  "privacy-policy": "В форме запрашиваются имя и контакт для ответа. Менеджер получает их вместе с текстом заявки и выбранной сметой.",
-  "data-consent": "При отправке заявки посетитель отдельно отмечает согласие на обработку указанных им данных. В заявке сохраняются выбранные согласия.",
-  "cookies": "Избранные суда сохраняются в браузере. Метки рекламного перехода сохраняются на время визита. Яндекс Карты загружаются при открытии карты причала.",
-  "order-terms": "Калькулятор показывает предварительную стоимость. Менеджер согласует с гостем дату, причал, услуги и окончательную смету.",
-  "analytics-consent": "На сайте отключён счётчик Google Analytics.",
+  "privacy-policy": "Политика оператора ИП Кузьмык Павел Иосифович описывает цели, состав, основания, сроки и способы обработки персональных данных на rentmarine.ru.",
+  "data-consent": "Отдельное согласие на обработку данных, которые посетитель указывает, чтобы получить ответ на обращение и предварительный расчёт.",
+  "cookies": "Описание технических cookie, настроек браузера и загрузки Яндекс Карт и внешних материалов по действию посетителя.",
+  "order-terms": "Условия пользования сайтом и порядок согласования заявки, доступности судна и предварительной стоимости аренды.",
+  "analytics-consent": "Отдельное добровольное согласие на Google Analytics 4: состав данных, получатель, трансграничная передача, сроки и порядок отзыва.",
   "ai-content-agreement": "В подписях к схемам, виртуальным турам и видео указано, какое судно или причал показаны. Вопрос о конкретном материале можно задать менеджеру.",
 };

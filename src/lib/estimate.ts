@@ -27,16 +27,11 @@ export const riverboatMinHours: MinHoursRule[] = [
 ];
 
 export type CalculatorConfig = {
-  rates?: VesselRates | null;
   minHoursRules?: MinHoursRule[];
   minHours: number;
   maxHours: number;
   technicalTimeHours: number;
   technicalTimePercent: number;
-  peak: number;
-  season: number;
-  weekend: number;
-  evening: number;
   buffetEnabled: boolean;
   buffetPerGuest: number;
   buffetMinimum: number;
@@ -54,10 +49,6 @@ export const defaultCalculator: CalculatorConfig = {
   maxHours: 12,
   technicalTimeHours: 1.5,
   technicalTimePercent: 50,
-  peak: 1.5,
-  season: 1.25,
-  weekend: 1.1,
-  evening: 1.12,
   buffetEnabled: true,
   buffetPerGuest: 2200,
   buffetMinimum: 20000,
@@ -108,6 +99,7 @@ export type RentalSelection = {
   guests: number;
   catering: CateringOption;
   extras: string[];
+  technicalTime: boolean;
 };
 
 const moscowClock = new Intl.DateTimeFormat("en-GB", {
@@ -151,14 +143,14 @@ export function cateringCapacity(vessel: RentalPricing, format: CateringOption) 
 }
 
 export function calculatorRates(config: RentalCalculator) {
-  return config.rentalRates ?? categoryRates(config);
+  return config.rentalRates ?? categoryRates();
 }
 
 export function minimumHours(config: RentalCalculator, date: string, hour: number) {
   let minimum = config.minHours;
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return minimum;
   const rates = calculatorRates(config);
-  const season = seasonOf(date, rates) ?? seasonOf(date, categoryRates(config));
+  const season = seasonOf(date, rates);
   for (const rule of config.minHoursRules ?? []) {
     if (rule.days === "weekend" && !isWeekend(date)) continue;
     if (rule.period === "peak" && season !== "peak") continue;
@@ -167,6 +159,12 @@ export function minimumHours(config: RentalCalculator, date: string, hour: numbe
     minimum = Math.max(minimum, rule.hours);
   }
   return Math.min(minimum, config.maxHours);
+}
+
+export function technicalTimeCharge(hire: number, hours: number, config: CalculatorConfig) {
+  return hours > 0
+    ? Math.round((hire / hours) * config.technicalTimeHours * config.technicalTimePercent / 100)
+    : 0;
 }
 
 export function estimateRental(
@@ -207,9 +205,7 @@ export function estimateRental(
   for (let offset = 0; offset < hours; offset++) {
     hire += hourlyRate(vessel.price, new Date(firstHour.getTime() + offset * 3600000), rates);
   }
-  const technicalTime = hours > 0
-    ? Math.round((hire / hours) * config.technicalTimeHours * config.technicalTimePercent / 100)
-    : 0;
+  const technicalTime = selection.technicalTime ? technicalTimeCharge(hire, hours, config) : 0;
   const food = Math.max(catering.minimum, catering.perGuest * guests);
   return { hire, technicalTime, food, extras, total: hire + technicalTime + food + extras.reduce((sum, item) => sum + item.price, 0) };
 }

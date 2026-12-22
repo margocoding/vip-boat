@@ -11,7 +11,7 @@ const ru = {
   enquiries: {
     pastDate: "Дата рейса уже прошла. Выберите сегодняшнюю или будущую дату.",
     send: "Отправить заявку", sending: "Отправляем…", failure: "Заявка не сохранена. Проверьте поля и попробуйте ещё раз.", title: "Спасибо за заявку", received: "Заявка принята. Мы свяжемся с вами по указанным контактам.",
-    consent: ["Я ознакомился с политикой конфиденциальности", "Я согласен с условиями заказа", "Я даю согласие на обработку персональных данных"],
+    consent: ["Я ознакомился с политикой конфиденциальности", "Я согласен с условиями заказа", "Я отдельно даю согласие на обработку персональных данных для ответа на обращение"],
   },
   categories: {
     "/arenda-yachty": "Аренда яхты в СПб", "/arenda-catera": "Аренда катера в СПб", "/arenda-teplohoda": "Аренда теплохода в СПб",
@@ -39,7 +39,7 @@ const ru = {
     vessel: "Отзывы о VIP Boat", kicker: "Отзывы о нас", title: "Говорят гости", stars: "5 из 5", yandex: "Отзывы на Яндекс Картах ↗", translated: "",
   },
   sale: {
-    kicker: "Продажа яхт", image: "Яхта на воде", cta: "Получить подборку", sections: "Разделы продажи",
+    kicker: "Продажа яхт", image: "Яхта на воде", cta: "Получить подборку", sections: "Разделы продажи", positions: "позиций в продаже",
     empty: "Предложения появятся здесь. Оставьте заявку — подберём варианты под ваш бюджет.",
     categories: { "motor-yachts": "Моторные яхты", boats: "Катера", sailing: "Парусные яхты" },
   },
@@ -71,7 +71,7 @@ const en: Messages = {
   enquiries: {
     pastDate: "The departure date has passed. Choose today or a future date.",
     send: "Send enquiry", sending: "Sending…", failure: "Your enquiry could not be saved. Check the fields and try again.", title: "Thank you for your enquiry", received: "We received your enquiry and will use the details you provided to get in touch.",
-    consent: ["I have read the privacy policy", "I agree to the booking terms", "I consent to the processing of my personal data"],
+    consent: ["I have read the privacy policy", "I agree to the booking terms", "I separately consent to processing my personal data to answer this enquiry"],
   },
   categories: {
     "/arenda-yachty": "Yacht hire in St Petersburg", "/arenda-catera": "Motorboat hire in St Petersburg", "/arenda-teplohoda": "Riverboat hire in St Petersburg",
@@ -100,7 +100,7 @@ const en: Messages = {
     translated: "Reviews translated from Russian.",
   },
   sale: {
-    kicker: "Yacht sales", image: "Yacht on the water", cta: "Get a selection", sections: "Sale sections",
+    kicker: "Yacht sales", image: "Yacht on the water", cta: "Get a selection", sections: "Sale sections", positions: "listings for sale",
     empty: "Offers will appear here. Send us a request and we will find options to fit your budget.",
     categories: { "motor-yachts": "Motor yachts", boats: "Motorboats", sailing: "Sailing yachts" },
   },
@@ -130,7 +130,7 @@ const zh: Messages = {
   enquiries: {
     pastDate: "出航日期已过，请选择今天或之后的日期。",
     send: "发送咨询", sending: "正在发送…", failure: "未能保存咨询。请检查填写内容后重试。", title: "感谢您的咨询", received: "我们已收到您的咨询，将通过您提供的方式联系您。",
-    consent: ["我已阅读隐私政策", "我同意预订条款", "我同意处理我的个人数据"],
+    consent: ["我已阅读隐私政策", "我同意预订条款", "我单独同意处理个人数据以回复此咨询"],
   },
   categories: {
     "/arenda-yachty": "圣彼得堡游艇租赁", "/arenda-catera": "圣彼得堡快艇租赁", "/arenda-teplohoda": "圣彼得堡游船租赁",
@@ -159,7 +159,7 @@ const zh: Messages = {
     translated: "评价译自俄语。",
   },
   sale: {
-    kicker: "游艇销售", image: "水上的游艇", cta: "获取推荐方案", sections: "销售分类",
+    kicker: "游艇销售", image: "水上的游艇", cta: "获取推荐方案", sections: "销售分类", positions: "在售船只",
     empty: "这里将展示在售船只。请提交申请，我们会根据您的预算挑选方案。",
     categories: { "motor-yachts": "机动游艇", boats: "快艇", sailing: "帆船" },
   },

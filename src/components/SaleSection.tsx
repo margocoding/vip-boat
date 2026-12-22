@@ -45,6 +45,10 @@ export async function SaleSection({ language = "ru" }: { language?: Language }) 
         </Reveal>
       </div>
 
+      <div className="listing__count flex items-center gap-2.5 mt-8" aria-label={`${saleListings.length} ${copy.positions}`}>
+        <b>{saleListings.length}</b>
+        <span>{copy.positions}</span>
+      </div>
       <nav className="chips sale__sections" aria-label={copy.sections}>
         <ul className="flex flex-wrap gap-2 m-0 p-0 list-none">
           {categories.map(([id, title]) => <li key={id}><a href={"#sale-" + id}>{title}{" "}<small>{groups[id].length}</small></a></li>)}
@@ -54,7 +58,7 @@ export async function SaleSection({ language = "ru" }: { language?: Language }) 
         <section key={id} id={"sale-" + id} className="sale__catalog" aria-labelledby={"sale-" + id + "-title"}>
           <h2 id={"sale-" + id + "-title"} className="sale__catalog-title">{title}</h2>
           {groups[id].length > 0 ? (
-            <ul className="cards cards--3 sale__cards">
+            <ul className="cards fleet-grid sale__cards" data-columns="3">
               {groups[id].map((it) => (
                 <li key={it.slug}>
                   <SaleCard item={it} language={language} />

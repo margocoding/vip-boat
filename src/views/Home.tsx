@@ -16,7 +16,7 @@ import { localized, type Language } from "@/data/locale";
 import { t } from "@/i18n/messages";
 import { categories } from "@/data/site";
 import { pageMetadata } from "@/lib/metadata";
-import { fleetContent, editorialContent } from "@/lib/content";
+import { fleetContent, editorialContent, saleContent, saleShownIn } from "@/lib/content";
 
 export function homeMetadata(language: Language) {
   return pageMetadata(language, "/");
@@ -38,6 +38,7 @@ async function HomeContent({ language }: { language: Language }) {
       return { ...category, label, href, count: vessels.length, image: section === "arenda-parusnyh-yacht" ? vessels[0]?.images[0] ?? category.image : category.image };
     }
     if (isEditorialSection(section)) return { ...category, label, href, count: (await editorialContent(section, language)).items.length };
+    if (section === "prodazha-yacht") return { ...category, label, href, count: (await saleContent()).filter(item => saleShownIn(item, language)).length };
     return { ...category, label, href };
   }));
   return (

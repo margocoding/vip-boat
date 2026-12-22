@@ -6,7 +6,7 @@ export const site = {
   city: "Санкт-Петербург",
   phone: "+7 964 333-36-36",
   phoneHref: "tel:+79643333636",
-  email: "",
+  email: "vipboatspb@gmail.com",
   socials: [
     { label: "Telegram", href: "https://t.me/pavloydkzd" },
     {
@@ -20,6 +20,7 @@ export const site = {
     owner: "ИП Кузьмык Павел Иосифович",
     inn: "780159592304",
     ogrnip: "326784700085201",
+    address: "199004, Санкт-Петербург, 8-я линия Васильевского острова, 45/34, этаж 2, офис 3",
   },
   heroTitle: ["Аренда", "яхты, катера или теплохода"],
   heroText:
