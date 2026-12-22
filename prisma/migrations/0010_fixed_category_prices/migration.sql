@@ -1,4 +1,6 @@
-CREATE FUNCTION vip_boat_fixed_rate_calendar(base_price integer, source jsonb)
+BEGIN;
+
+CREATE OR REPLACE FUNCTION vip_boat_fixed_rate_calendar(base_price integer, source jsonb)
 RETURNS jsonb
 LANGUAGE plpgsql
 IMMUTABLE
@@ -83,9 +85,9 @@ BEGIN
   FOR event IN SELECT value FROM jsonb_array_elements(
     CASE WHEN jsonb_typeof(source->'specialDates') = 'array' THEN source->'specialDates' ELSE '[]'::jsonb END
   ) AS item(value) LOOP
-    IF event ? 'price' AND event->>'price' IS NOT NULL THEN
+    IF jsonb_exists(event, 'price') AND event->>'price' IS NOT NULL THEN
       special_price := (event->>'price')::integer;
-    ELSIF event ? 'factor' THEN
+    ELSIF jsonb_exists(event, 'factor') THEN
       -- A factor event replaced only the season factor. Keep the existing
       -- weekend and time-of-day rules by materializing its final hourly prices.
       event_factor := (event->>'factor')::numeric;
@@ -131,7 +133,7 @@ WITH pricing AS (
  SELECT m.slug,m.data->>'section',m.data,true FROM managed m
  WHERE NOT EXISTS (SELECT 1 FROM source s WHERE s.slug=m.slug)
 ), resolved AS (
- SELECT v.*, COALESCE(NULLIF(p #> ARRAY['categories',v.section,'config'],'null'::jsonb),NULLIF(p #> '{common,config}','null'::jsonb),p) AS config
+ SELECT v.*, COALESCE(NULLIF(p #> ARRAY['categories',v.section,'config'],'null'::jsonb),NULLIF(p #> ARRAY['common','config'],'null'::jsonb),p) AS config
  FROM vessels v CROSS JOIN pricing
 ), calendars AS (
  SELECT *, CASE WHEN jsonb_typeof(data->'rentalRates')='object' THEN data->'rentalRates'
@@ -175,18 +177,9 @@ WITH pricing AS (
 ), shared AS (
  SELECT r.key, vip_boat_fixed_rate_calendar((r.payload->>'price')::integer,
    COALESCE(NULLIF(p #> ARRAY['categories',r.payload->>'section','config','rates'],'null'::jsonb),
-            NULLIF(p #> '{common,config,rates}','null'::jsonb), '{}'::jsonb)) AS calendar
+            NULLIF(p #> ARRAY['common','config','rates'],'null'::jsonb), '{}'::jsonb)) AS calendar
  FROM vip_boat_records r CROSS JOIN pricing
- WHERE r.key LIKE 'catalog-vessels/%' AND (r.payload->>'price') ~ '^[1-9][0-9]* Remove obsolete multiplier settings.
-UPDATE vip_boat_records SET payload = CASE WHEN payload ? 'common' THEN
-  jsonb_set(jsonb_set(payload,'{common,config}',(payload #> '{common,config}') - ARRAY['peak','season','weekend','evening','rates']),
-    '{categories}', COALESCE((SELECT jsonb_object_agg(c.key, CASE WHEN jsonb_typeof(c.value->'config')='object'
-      THEN jsonb_set(c.value,'{config}',(c.value->'config') - ARRAY['peak','season','weekend','evening','rates'])
-      ELSE c.value END) FROM jsonb_each(COALESCE(payload->'categories','{}'::jsonb)) c), '{}'::jsonb))
- ELSE payload - ARRAY['peak','season','weekend','evening','rates'] END,
- revision=revision+1 WHERE key='settings/pricing';
-DROP FUNCTION vip_boat_fixed_rate_calendar(integer,jsonb);
-
+ WHERE r.key LIKE 'catalog-vessels/%' AND (r.payload->>'price') ~ '^[1-9][0-9]*$'
    AND jsonb_typeof(r.payload->'rentalRates'->'hourlyPrices')='array'
 ), additions AS (
  SELECT key,
@@ -203,11 +196,13 @@ UPDATE vip_boat_records r SET
 FROM additions a WHERE r.key=a.key AND (a.dates <> '[]'::jsonb OR a.hours <> '[]'::jsonb);
 
 -- Category calendars were materialized above. Remove obsolete multiplier settings.
-UPDATE vip_boat_records SET payload = CASE WHEN payload ? 'common' THEN
-  jsonb_set(jsonb_set(payload,'{common,config}',(payload #> '{common,config}') - ARRAY['peak','season','weekend','evening','rates']),
+UPDATE vip_boat_records SET payload = CASE WHEN jsonb_exists(payload, 'common') THEN
+  jsonb_set(jsonb_set(payload,ARRAY['common','config'],(payload #> ARRAY['common','config']) - ARRAY['peak','season','weekend','evening','rates']),
     '{categories}', COALESCE((SELECT jsonb_object_agg(c.key, CASE WHEN jsonb_typeof(c.value->'config')='object'
       THEN jsonb_set(c.value,'{config}',(c.value->'config') - ARRAY['peak','season','weekend','evening','rates'])
       ELSE c.value END) FROM jsonb_each(COALESCE(payload->'categories','{}'::jsonb)) c), '{}'::jsonb))
  ELSE payload - ARRAY['peak','season','weekend','evening','rates'] END,
  revision=revision+1 WHERE key='settings/pricing';
 DROP FUNCTION vip_boat_fixed_rate_calendar(integer,jsonb);
+
+COMMIT;
