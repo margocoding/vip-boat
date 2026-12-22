@@ -58,25 +58,33 @@ jobs:
           script: |
             set -eu
             cd "${{ secrets.SERVER_DEPLOY_PATH }}"
-            docker compose pull
-            docker compose up -d --wait db
-            migration_sha=$(docker compose run --rm --no-deps --entrypoint sha256sum app prisma/migrations/0010_fixed_category_prices/migration.sql | cut -d ' ' -f 1)
+            if docker compose config --quiet >/dev/null 2>&1; then
+              compose_command() { docker compose "$@"; }
+            elif sudo -n docker compose config --quiet >/dev/null 2>&1; then
+              compose_command() { sudo -n docker compose "$@"; }
+            else
+              echo "Cannot read Compose configuration. Check deployment user access to .env."
+              exit 1
+            fi
+            compose_command pull
+            compose_command up -d --wait db
+            migration_sha=$(compose_command run --rm --no-deps --entrypoint sha256sum app prisma/migrations/0010_fixed_category_prices/migration.sql | cut -d ' ' -f 1)
             test "$migration_sha" = "${{ needs.build.outputs.migration_sha }}"
-            failed=$(docker compose exec -T db psql -U postgres -d vip_boat -v ON_ERROR_STOP=1 -At -c "SELECT CASE WHEN count(*) = 0 THEN 'none' WHEN count(*) = count(*) FILTER (WHERE migration_name = '0010_fixed_category_prices' AND logs LIKE '%42601%') THEN 'syntax' ELSE 'other' END FROM _prisma_migrations WHERE finished_at IS NULL AND rolled_back_at IS NULL")
+            failed=$(compose_command exec -T db psql -U postgres -d vip_boat -v ON_ERROR_STOP=1 -At -c "SELECT CASE WHEN count(*) = 0 THEN 'none' WHEN count(*) = count(*) FILTER (WHERE migration_name = '0010_fixed_category_prices' AND logs LIKE '%42601%') THEN 'syntax' ELSE 'other' END FROM _prisma_migrations WHERE finished_at IS NULL AND rolled_back_at IS NULL")
             case "$failed" in
               none) ;;
               syntax)
                 umask 077
                 backup=$(mktemp /tmp/vip-boat-before-0010-XXXXXX.sql)
-                docker compose exec -T db pg_dump -U postgres -d vip_boat > "$backup"
+                compose_command exec -T db pg_dump -U postgres -d vip_boat > "$backup"
                 test -s "$backup"
-                docker compose run --rm --no-deps --entrypoint node app node_modules/prisma/build/index.js migrate resolve --rolled-back 0010_fixed_category_prices
+                compose_command run --rm --no-deps --entrypoint node app node_modules/prisma/build/index.js migrate resolve --rolled-back 0010_fixed_category_prices
                 ;;
               *) echo "Unexpected failed migration; stopping deployment"; exit 1 ;;
             esac
-            docker compose up -d --wait --wait-timeout 300 || {
+            compose_command up -d --wait --wait-timeout 300 || {
               status=$?
-              docker compose logs --no-color --tail 100 app 2>/dev/null |
+              compose_command logs --no-color --tail 100 app 2>/dev/null |
                 grep -E 'VIP Boat (storage( initialization failed)?|migration failed) \{"stage":' |
                 tail -n 10 || true
               exit "$status"
