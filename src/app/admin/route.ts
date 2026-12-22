@@ -29,8 +29,7 @@ import { editorValidation, renderFields, parseFields, stamp } from "@/lib/admin-
 import { serviceScript } from "@/lib/admin-calculators";
 import { photoOrderScript } from "@/lib/admin-photo-order";
 import { vesselRatesScript } from "@/lib/admin-vessel-rates";
-import { calculatorFor } from "@/lib/calculator-settings";
-import { fleetSections, fleetSectionCopy, isFleetSection, type FleetSection } from "@/data/rental";
+import { fleetSections, fleetSectionCopy, type FleetSection } from "@/data/rental";
 import { readUrlEncoded } from "@/lib/urlencoded";
 
 export const runtime = "nodejs";
@@ -436,8 +435,6 @@ async function render(
       beforeTitle = '<div class="record-links">' + link(url(group), "← " + groups[group], "back") +
         (publicPath && row.published ? link(publicPath, "Открыть на сайте ↗") : "") +
         (publicPath && group !== "sales" ? link(seoLink(publicPath), "SEO страницы") : "") + "</div>";
-    const category = String(submitted?.get("section") ?? row.section ?? "arenda-yachty");
-    const categoryCalculator = group === "vessels" && isFleetSection(category) ? await calculatorFor(category) : undefined;
     const formUrl = url(group, id ? { id } : create ? { new: "1" } : {});
     body =
       (group === "pricing"
@@ -448,7 +445,7 @@ async function render(
             : row.inherited
               ? "Сейчас действуют общие настройки. Сохраните изменения, чтобы настроить эту категорию отдельно."
               : "Для этой категории действуют свои настройки.") +
-          ' Индивидуальные сезоны и цены на события задаются в ' + link(url("vessels"), "карточке судна") + ' в разделе «Коэффициенты аренды».</p>'
+          ' Индивидуальные сезоны и цены на события задаются в ' + link(url("vessels"), "карточке судна") + ' в разделе «Фиксированные цены аренды».</p>'
         : await uploadPanel(params)) +
       '<section id="' +
       anchor +
@@ -457,7 +454,7 @@ async function render(
       stamp("id", id ?? "") +
       stamp("create", create ? "1" : "") +
       stamp("revision", submitted?.get("revision") ?? String(row.revision ?? 0)) +
-      renderFields(group, row, submitted, invalid, categoryCalculator) +
+      renderFields(group, row, submitted, invalid) +
       '<div class="actions"><button type="submit">Сохранить</button>' +
       (group === "pricing" && id && !row.inherited
         ? '<button type="submit" class="secondary" name="inherit" value="1" formnovalidate>Вернуть общие настройки</button>'

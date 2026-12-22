@@ -1,5 +1,5 @@
 import { serviceEditor, parseServices } from "./admin-calculators";
-import { defaultCalculator, type CalculatorConfig, type ExtraService, type MinHoursRule } from "./estimate";
+import { type ExtraService, type MinHoursRule } from "./estimate";
 import { categoryRates, type VesselRates } from "./vessel-rates";
 import { minHoursEditor, parseMinHoursRules, parseVesselRates, vesselRatesEditor } from "./admin-vessel-rates";
 import { documents, isEditorialSection } from "@/data/editorial";
@@ -87,7 +87,6 @@ const hoursField = (key: string, label: string): Field => ({
   ...field(key, label, "number", true),
   range: [1, 24],
 });
-const multiplier = (key: string, name: string) => field(key, name, "decimal", true);
 const sections: Partial<Record<Resource, Section[]>> = {
   vessels: [
     addresses,
@@ -280,13 +279,6 @@ const sections: Partial<Record<Resource, Section[]>> = {
       { ...field("technicalTimePercent", "Оплата от средней почасовой ставки рейса, %", "number", true), range: [0, 100] },
     ),
     panel(
-      "Коэффициенты стандартного календаря",
-      multiplier("peak", "Высокий сезон · 10 июня — 5 июля"),
-      multiplier("season", "Сезон · 22 мая — 13 сентября"),
-      multiplier("weekend", "Пятница — воскресенье"),
-      multiplier("evening", "До 08:00 и с 18:00"),
-    ),
-    panel(
       "Кейтеринг",
       select("buffetEnabled", "Фуршет", { true: "Доступен", false: "Скрыт" }),
       select("banquetEnabled", "Банкет", { true: "Доступен", false: "Скрыт" }),
@@ -402,7 +394,6 @@ export function renderFields(
   row: ObjectData,
   draft?: URLSearchParams,
   invalid?: InvalidInput,
-  category: CalculatorConfig = defaultCalculator,
 ) {
   const values = { ...row };
   if (group === "vessels") {
@@ -482,9 +473,7 @@ export function renderFields(
   });
   if (group === "pricing") {
     formSections.unshift(serviceEditor(row.extras as ExtraService[], draft));
-    const standard = categoryRates({ ...(row as unknown as CalculatorConfig), rates: null });
     formSections.push(
-      vesselRatesEditor(row.rates as VesselRates | null | undefined, standard, draft, "pricing"),
       minHoursEditor(row.minHoursRules as MinHoursRule[] | undefined, draft),
     );
   }
@@ -495,7 +484,7 @@ export function renderFields(
       descriptionBlocks: row.descriptionBlocks as VesselDescriptionBlock[],
       deckPlans: row.deckPlans as VesselDeckPlan[],
     };
-    formSections.splice(2, 0, vesselRatesEditor(row.rentalRates as VesselRates | null | undefined, categoryRates(category), draft));
+    formSections.splice(2, 0, vesselRatesEditor(row.rentalRates as VesselRates | null | undefined, categoryRates(), draft));
     formSections.push(
       editorGroup("tags", "Фильтры каталога", vesselTags(row, draft), 'class="tags"'),
       ...vesselEditors(vessel, draft, invalid),
@@ -543,10 +532,6 @@ export function parseFields(group: Resource, form: URLSearchParams) {
   if (group === "pricing" && form.get("inherit") === "1") return { inherit: true };
   if (group === "pricing" && !form.has("calculatorEditor")) {
     const oldKeys = [
-      "peak",
-      "season",
-      "weekend",
-      "evening",
       "serving",
       "decor",
       "photographer",
@@ -590,7 +575,6 @@ export function parseFields(group: Resource, form: URLSearchParams) {
   }
   if (group === "pricing") {
     output.extras = parseServices(form);
-    if (form.has("rateMode")) output.rates = parseVesselRates(form);
     const rules = parseMinHoursRules(form);
     if (rules) output.minHoursRules = rules;
   }

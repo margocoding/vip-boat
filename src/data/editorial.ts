@@ -1,6 +1,7 @@
 import type { Language } from "./locale";
 import type { CatalogCopy } from "./types";
 import { moscowCruiseMedia } from "./showcase";
+import { occasionPages } from "./occasions";
 
 type Localized = Record<Language, string>;
 export type EditorialCard = CatalogCopy & {
@@ -92,6 +93,7 @@ export const editorial: Record<EditorialSection, { title: Localized; description
         name: { ru: "Корпоратив", en: "Corporate event", zh: "企业活动" },
         description: { ru: "Фуршет и программа на борту для команды и гостей.", en: "A reception and entertainment on board for your team and guests.", zh: "为团队和宾客安排船上酒会与娱乐节目。" },
       },
+      ...occasionPages.filter(page => !["wedding", "corporate"].includes(page.slug)),
     ] satisfies EditorialCard[],
   },
   cruises: {
@@ -157,6 +159,6 @@ export const documentPreviews: Record<string, string> = {
   "data-consent": "Отдельное согласие на обработку данных, которые посетитель указывает, чтобы получить ответ на обращение и предварительный расчёт.",
   "cookies": "Описание технических cookie, настроек браузера и загрузки Яндекс Карт и внешних материалов по действию посетителя.",
   "order-terms": "Условия пользования сайтом и порядок согласования заявки, доступности судна и предварительной стоимости аренды.",
-  "analytics-consent": "На сайте отключён счётчик Google Analytics.",
+  "analytics-consent": "Отдельное добровольное согласие на Google Analytics 4: состав данных, получатель, трансграничная передача, сроки и порядок отзыва.",
   "ai-content-agreement": "В подписях к схемам, виртуальным турам и видео указано, какое судно или причал показаны. Вопрос о конкретном материале можно задать менеджеру.",
 };

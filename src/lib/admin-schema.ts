@@ -4,7 +4,6 @@ import { vesselFilters } from "@/data/fleet-filters";
 import { publicMediaUrl, httpsUrl, videoSource } from "./media-urls";
 import { responsivePhoto } from "./media";
 import { heroMediaType } from "./hero-media";
-import { inSeason, seasonNames } from "./vessel-rates";
 
 z.config(z.locales.ru());
 
@@ -61,13 +60,11 @@ const configuration = z.strictObject({
   tables: integer(0, 1000).optional(),
   chairs: integer(0, 1000).optional(),
 });
-const factor = z.number().positive().max(20);
 const monthDay = z.string().refine(value => z.iso.date().safeParse("2000-" + value).success, "Укажите существующие день и месяц.");
 const rateDate = z.string().refine(value =>
   z.iso.date().safeParse(value).success || monthDay.safeParse(value).success,
   "Укажите день и месяц либо точную дату в формате ГГГГ-ММ-ДД.",
 );
-const seasonRange = z.strictObject({ from: monthDay, to: monthDay, factor }).nullable();
 const hourlyPrice = z.strictObject({
   label: required(120),
   season: z.enum(["spring", "summer", "peak", "autumn"]).optional(),
@@ -82,37 +79,13 @@ const hourlyPrice = z.strictObject({
   .refine(row => row.from.length !== 10 || row.to.length !== 10 || row.from <= row.to, "Конец периода не может быть раньше начала.")
   .refine(row => !row.season || (row.from.length === 5 && row.to.length === 5), "Сезонный тариф должен повторяться каждый год.");
 const rentalRates = z.strictObject({
-  seasons: z.strictObject({ spring: seasonRange, summer: seasonRange, peak: seasonRange, autumn: seasonRange }).optional(),
-  weekend: factor.optional(),
-  timeBand: z.strictObject({ startHour: integer(0, 23), endHour: integer(0, 24), factor })
-    .refine(range => range.startHour !== range.endHour, "Начало и конец интервала должны отличаться.").optional(),
   specialDates: z.array(z.strictObject({
-    label: required(120), from: z.iso.date(), to: z.iso.date(),
-    price: integer(1, 10000000).optional(), factor: factor.optional(),
-  }).refine(row => (row.price === undefined) !== (row.factor === undefined), "Укажите для события либо цену за час, либо коэффициент.")).max(366),
+    label: required(120), from: z.iso.date(), to: z.iso.date(), price: integer(1, 10000000),
+  }).refine(row => row.from <= row.to, "Проверьте даты события.")).max(366),
   hourlyPrices: z.array(hourlyPrice).max(366).optional(),
   calendarReferenceHour: integer(0, 23).optional(),
-}).superRefine(({ seasons, specialDates }, ctx) => {
-  const regular = ["spring", "summer", "autumn"] as const;
-  for (const [index, key] of regular.entries()) {
-    const range = seasons?.[key];
-    if (!range) continue;
-    for (const other of regular.slice(0, index)) {
-      const previous = seasons?.[other];
-      if (previous && (inSeason(range.from, previous) || inSeason(previous.from, range))) {
-        ctx.addIssue({ code: "custom", path: ["seasons", key], message: "Пересекаются сезоны «" + seasonNames[other] + "» и «" + seasonNames[key] + "»." });
-      }
-    }
-  }
-  const byStart = specialDates.map((row, index) => ({ ...row, index })).sort((a, b) => a.from.localeCompare(b.from));
-  let latestEnd = "";
-  for (const row of byStart) {
-    if (row.from > row.to || row.from <= latestEnd) {
-      ctx.addIssue({ code: "custom", path: ["specialDates", row.index], message: "Проверьте даты «" + row.label + "». Конец должен быть не раньше начала, а особые периоды не должны пересекаться." });
-    }
-    if (row.to > latestEnd) latestEnd = row.to;
-  }
 });
+
 export const vesselSchema = z
   .strictObject({
     slug,
@@ -342,10 +315,6 @@ export const pricingSchema = z
   .strictObject({
     minHours: integer(1, 24),
     maxHours: integer(1, 24),
-    peak: z.number().positive().max(20),
-    season: z.number().positive().max(20),
-    weekend: z.number().positive().max(20),
-    evening: z.number().positive().max(20),
     technicalTimeHours: z.number().min(0).max(24),
     technicalTimePercent: integer(0, 100),
     buffetEnabled: z.boolean(),
@@ -354,7 +323,7 @@ export const pricingSchema = z
     banquetEnabled: z.boolean(),
     banquetPerGuest: fee,
     banquetMinimum: fee,
-    rates: rentalRates.nullable().optional(),
+
     minHoursRules: z.array(z.strictObject({
       days: z.enum(["all", "weekend"]),
       period: z.enum(["any", "season", "peak"]),

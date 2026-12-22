@@ -3,6 +3,7 @@ import { readFile, stat } from "node:fs/promises";
 import { extname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { Readable } from "node:stream";
 import { uploadDir } from "@/lib/uploads";
+import { tourAssetOrigin } from "@/lib/tour-origin";
 
 export const dynamic = "force-dynamic";
 const corsImageBootstrap = `<script>(function(){var descriptors=Object.getOwnPropertyDescriptor(HTMLImageElement.prototype,"src");var origin=new URL(document.baseURI).origin;function prepare(value){try{return new URL(String(value),document.baseURI).origin===origin}catch{return false}}if(descriptors&&descriptors.set){Object.defineProperty(HTMLImageElement.prototype,"src",{configurable:descriptors.configurable,enumerable:descriptors.enumerable,get:descriptors.get,set:function(value){if(prepare(value))this.crossOrigin="anonymous";descriptors.set.call(this,value)}})}var nativeSetAttribute=Element.prototype.setAttribute;Element.prototype.setAttribute=function(name,value){if(this instanceof HTMLImageElement&&/^(src|srcset)$/i.test(name)&&prepare(value))this.crossOrigin="anonymous";return nativeSetAttribute.call(this,name,value)}})();</script>`;
@@ -40,13 +41,14 @@ async function send(request: Request, params: Promise<{ id: string; file: string
       html = Buffer.from(transformed);
       size = html.length;
     }
+    const origin = tourAssetOrigin(request.url);
     const headers = new Headers({
       "Content-Type": mime[extname(path).toLowerCase()] ?? "application/octet-stream",
       "Cache-Control": html ? "public, max-age=300" : "public, max-age=31536000, immutable",
       "X-Content-Type-Options": "nosniff",
       "Accept-Ranges": "bytes",
       "Access-Control-Allow-Origin": "*",
-      "Content-Security-Policy": `sandbox allow-scripts allow-forms allow-pointer-lock allow-orientation-lock; default-src 'none'; img-src ${new URL(request.url).origin} data: blob:; media-src ${new URL(request.url).origin} data: blob:; script-src ${new URL(request.url).origin} 'unsafe-inline' 'unsafe-eval' blob:; style-src ${new URL(request.url).origin} 'unsafe-inline'; connect-src ${new URL(request.url).origin} data: blob:; font-src ${new URL(request.url).origin} data:`,
+      "Content-Security-Policy": `sandbox allow-scripts allow-forms allow-pointer-lock allow-orientation-lock; default-src 'none'; img-src ${origin} data: blob:; media-src ${origin} data: blob:; script-src ${origin} 'unsafe-inline' 'unsafe-eval' blob:; style-src ${origin} 'unsafe-inline'; connect-src ${origin} data: blob:; font-src ${origin} data:`,
       "Content-Length": String(size),
     });
     const downloadName = file[0] === "desktop" ? file.at(-1) : undefined;

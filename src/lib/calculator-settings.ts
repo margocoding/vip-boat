@@ -3,7 +3,6 @@ import { createHash } from "node:crypto";
 import { z } from "zod";
 import type { FleetSection, RentalVessel } from "@/data/rental";
 import { defaultCalculator, riverboatMinHours, type CalculatorConfig } from "./estimate";
-import { categoryRates } from "./vessel-rates";
 import { legacyServiceFees, pricingSchema } from "./admin-schema";
 import { Conflict, record, saveRecord } from "./store";
 
@@ -75,10 +74,7 @@ export const calculatorFor = cache(async (section: FleetSection) => {
 export async function calculatorForVessel(vessel: Pick<RentalVessel, "section" | "price" | "rentalRates">) {
   const config = await calculatorFor(vessel.section);
   if (!vessel.rentalRates) return config;
-  const shared = categoryRates(config).specialDates;
-  const rentalRates = shared.length
-    ? { ...vessel.rentalRates, specialDates: [...vessel.rentalRates.specialDates, ...shared] }
-    : vessel.rentalRates;
+  const rentalRates = vessel.rentalRates;
   const signature = JSON.stringify([vessel.section, config.revision, vessel.price, rentalRates]);
   const revision = 2 ** 48 + createHash("sha256").update(signature).digest().readUIntBE(0, 6);
   return { ...config, rentalRates, revision };

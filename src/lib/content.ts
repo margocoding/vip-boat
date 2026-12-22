@@ -138,12 +138,13 @@ const originalFleet = cache(async (section: FleetSection) => {
 });
 
 export const vesselRows = cache(async () => {
+  const fixed = new Map((await listJson<{ slug: string; rates: import("./vessel-rates").VesselRates }>("fixed-rates")).map(row => [row.slug, row.rates]));
   const sections = Object.keys(fleetSections) as FleetSection[];
   const seeds = (await Promise.all(sections.map(originalFleet))).flat();
   const original = new Map(seeds.map(item => [item.slug, item]));
   return (await managedRows("vessels", seeds)).map(item => {
     const seed = original.get(item.slug);
-    return { ...item, bodyRu: item.bodyRu ?? seed?.bodyRu, faqRu: item.faqRu ?? seed?.faqRu, specifications: item.specifications ?? seed?.specifications,
+    return { ...item, rentalRates: item.rentalRates === undefined ? fixed.get(item.slug) : item.rentalRates, bodyRu: item.bodyRu ?? seed?.bodyRu, faqRu: item.faqRu ?? seed?.faqRu, specifications: item.specifications ?? seed?.specifications,
       interiorImages: item.interiorImages ?? gallerySelection(item.images, seed?.interiorImages),
       catalogRating: item.catalogRating === undefined ? seed?.catalogRating : item.catalogRating,
       companyReviews: item.companyReviews ?? seed?.companyReviews,

@@ -4,25 +4,20 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import type { Language } from "@/data/locale";
 import { t } from "@/i18n/messages";
-
-const storageKey = "vip-boat-cookie-consent-v1";
-type CookieChoice = { necessary: true; optional: boolean; savedAt: string; version: 1 };
+import { cookieChoiceKey, cookieChoiceVersion, parseCookieChoice, type CookieChoice } from "@/lib/cookie-choice";
 
 export function CookieConsent({ language }: { language: Language }) {
   const [choice, setChoice] = useState<CookieChoice | null | undefined>(undefined);
   const [open, setOpen] = useState(false);
+  const [analytics, setAnalytics] = useState(false);
   const copy = t(language).ui.cookieConsent;
 
   useEffect(() => {
     try {
-      const saved = localStorage.getItem(storageKey);
-      if (saved) {
-        const parsed = JSON.parse(saved) as CookieChoice;
-        if (parsed.version === 1 && parsed.necessary === true && typeof parsed.optional === "boolean") {
-          setChoice(parsed);
-          return;
-        }
-      }
+      const parsed = parseCookieChoice(localStorage.getItem(cookieChoiceKey));
+      setChoice(parsed);
+      setAnalytics(parsed?.analytics ?? false);
+      return;
     } catch { /* Show the notice when local storage is unavailable or invalid. */ }
     setChoice(null);
   }, []);
@@ -33,9 +28,10 @@ export function CookieConsent({ language }: { language: Language }) {
     return () => window.removeEventListener("vipboat:open-cookie-settings", show);
   }, []);
 
-  function save(optional: boolean) {
-    const next: CookieChoice = { necessary: true, optional, savedAt: new Date().toISOString(), version: 1 };
-    try { localStorage.setItem(storageKey, JSON.stringify(next)); } catch { /* The current choice still applies for this visit. */ }
+  function save(allowed: boolean) {
+    const next: CookieChoice = { necessary: true, analytics: allowed, savedAt: new Date().toISOString(), version: cookieChoiceVersion };
+    try { localStorage.setItem(cookieChoiceKey, JSON.stringify(next)); } catch { /* The current choice still applies for this visit. */ }
+    setAnalytics(allowed);
     setChoice(next);
     setOpen(false);
   }
@@ -53,9 +49,13 @@ export function CookieConsent({ language }: { language: Language }) {
           <Link href="/privacy-policy">{copy.privacy}</Link>
         </p>
       </div>
+      <label className="cookie-consent__option">
+        <input type="checkbox" checked={analytics} onChange={event => setAnalytics(event.target.checked)} />
+        <span>{copy.analytics} <Link href="/analytics-consent" target="_blank" rel="noopener noreferrer">{copy.analyticsDocument}</Link></span>
+      </label>
       <div className="cookie-consent__actions">
         <button className="btn btn--ghost btn--sm" type="button" onClick={() => save(false)}>{copy.necessary}</button>
-        <button className="btn btn--solid btn--sm" type="button" onClick={() => save(true)}>{copy.all}</button>
+        <button className="btn btn--solid btn--sm" type="button" onClick={() => save(analytics)}>{copy.save}</button>
       </div>
     </aside>
   );

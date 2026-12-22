@@ -58,7 +58,7 @@ export async function SaleSection({ language = "ru" }: { language?: Language }) 
         <section key={id} id={"sale-" + id} className="sale__catalog" aria-labelledby={"sale-" + id + "-title"}>
           <h2 id={"sale-" + id + "-title"} className="sale__catalog-title">{title}</h2>
           {groups[id].length > 0 ? (
-            <ul className="cards cards--3 sale__cards">
+            <ul className="cards fleet-grid sale__cards" data-columns="3">
               {groups[id].map((it) => (
                 <li key={it.slug}>
                   <SaleCard item={it} language={language} />

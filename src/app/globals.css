@@ -289,6 +289,9 @@ body:has(.menu[open]) { @apply overflow-hidden; }
 .legal-document section { @apply grid gap-3; }
 .legal-document h2 { @apply font-display font-normal text-[25px] leading-tight; }
 .legal-document p { @apply max-w-[78ch]; }
+.legal-document__contents { @apply grid gap-2 text-sm border-y border-rule py-4; }
+.legal-document__contents a { @apply text-brand-hover underline underline-offset-2; }
+.legal-document section { scroll-margin-top: 120px; }
 .cookie-consent {
   @apply fixed z-[120] bottom-4 left-4 grid gap-4 p-5 border border-rule bg-paper text-ink shadow-xl;
   width: min(680px, calc(100vw - 32px));
@@ -299,6 +302,10 @@ body:has(.menu[open]) { @apply overflow-hidden; }
 .cookie-consent__links { @apply flex flex-wrap gap-4; }
 .cookie-consent__links a { @apply text-brand-hover underline underline-offset-2; }
 .cookie-consent__actions { @apply flex flex-wrap gap-2; }
+.cookie-consent__option { @apply flex items-start gap-3 text-sm; }
+.cookie-consent__option input { @apply mt-1 shrink-0; }
+.cookie-consent__option a { @apply text-brand-hover underline underline-offset-2; }
+.cookie-consent { max-height: calc(100dvh - 32px); overflow-y: auto; }
 .cookie-settings {
   @apply fixed z-[110] bottom-4 left-4 min-h-9 px-3 border border-rule bg-paper text-xs text-ink shadow-md;
 }
