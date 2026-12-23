@@ -271,7 +271,7 @@ export async function chatPanel(params: URLSearchParams, issue = "") {
       body: tools + (issue ? '<p class="error" role="alert">' + escape(issue) + "</p>" :
         params.has("saved") ? '<p class="saved" role="status">Промпт сохранён.</p>' : "") +
         (aiConfigured() ? '<p>GigaChat подключён.</p>' : '<p>GigaChat пока не подключён. Сообщения получает менеджер.</p>') +
-        '<form method="post" class="edit" data-chat-prompt action="' + promptHref + '"><fieldset><legend>Консультант Vip Boat</legend>' +
+        '<form method="post" class="edit" data-chat-prompt action="' + promptHref + '"><fieldset><legend>Консультант Rentmarine</legend>' +
         '<p>Опишите роль и правила ответа. Опубликованные суда, услуги и контакты добавляются автоматически.</p>' +
         '<input type="hidden" name="revision" value="' + current.revision +
         '"><label>Системный промпт<textarea name="text" rows="12" maxlength="6000" required>' +

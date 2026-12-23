@@ -251,7 +251,7 @@ test("an admin video replacement reaches previously cached cards on the first vi
 
 test("the letters reveal a photograph without an outline and stay filled on plain paper", async ({ page }) => {
   await page.goto("/arenda-yachty");
-  const logo = page.getByRole("link", { name: "Vip Boat", exact: true }).first();
+  const logo = page.getByRole("link", { name: "Rentmarine", exact: true }).first();
   await expect(logo).toHaveAttribute("data-cutout-ready", "");
   await page.evaluate(() => {
     const swatch = document.createElement("div");

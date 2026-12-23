@@ -101,7 +101,7 @@ export async function processDelivery(deliver: typeof send = send) {
       const id = job.lead.split("/")[1];
       const admin = new URL("/admin", required("VIP_BOAT_SITE_URL"));
       admin.search = new URLSearchParams({ section: "chat", id }).toString();
-      await email("Vip Boat · Сообщение в чате", "Откройте диалог в админке\n" + admin.href);
+      await email("Rentmarine · Сообщение в чате", "Откройте диалог в админке\n" + admin.href);
     } else {
       const lead = (await record<Lead>("leads/" + job.lead))?.value;
       if (!lead || !Object.hasOwn(channelLabels, job.channel)) throw new Error("Invalid notification");

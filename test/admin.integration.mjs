@@ -9,6 +9,7 @@ import { verifyInitialPassword, verifyPasswordRotation } from "./admin-password.
 import { verifyChat } from "./chat.mjs";
 import { mockGigaChat } from "./fixtures/mock-gigachat.mjs";
 import { verifyFleetAndPhotoControls } from "./fleet-admin.mjs";
+import { verifyNewsAdmin } from "./news-admin.mjs";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
 import { cp, mkdir, mkdtemp, readFile, rm } from "node:fs/promises";
@@ -557,6 +558,8 @@ try {
     await Promise.all([ownerPage.waitForURL(/spasibo/), owner.locator("button[type=submit]").press("Enter")]);
     const ownerLead = (await json("/api/admin/enquiries?q=owner%40example.invalid")).items[0];
     assert.equal(ownerLead.boat.pier, "Причал");
+    await verifyNewsAdmin({ browser, base, password });
+    console.log("OK · browser news editor, images, tables, draft, publish, moderation, scheduling and deletion");
   } finally {
     await browser.close();
   }

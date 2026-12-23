@@ -11,6 +11,11 @@ export function publicMediaUrl(value: string) {
   return /^\/[a-zA-Z0-9][a-zA-Z0-9/_.-]+$/.test(value) && !value.split("/").includes("..") ? value : httpsUrl(value);
 }
 
+export function newsImage(value: string) {
+  const source = value.trim();
+  return /^\/(?:media|uploads)\/(?!\/)[^\s\\<>]+$/.test(source) ? source : httpsUrl(source) ?? "";
+}
+
 export function videoSource(value: string) {
   const address = publicMediaUrl(value);
   if (!address) return undefined;

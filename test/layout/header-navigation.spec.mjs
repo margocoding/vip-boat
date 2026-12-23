@@ -21,7 +21,7 @@ test("cruises and catering open from the laptop bar, tablet bar or first screen 
     await expect(page.getByRole("heading", { name: heading, level: 1 })).toBeVisible();
     await expect(header).toHaveCSS("color", "rgb(31, 43, 46)");
     await expect(dialog).toBeHidden();
-    await header.getByRole("link", { name: "Vip Boat" }).click();
+    await header.getByRole("link", { name: "Rentmarine" }).click();
     await expect(page.locator(".hero")).toBeVisible();
   }
   await page.evaluate(() => scrollTo({ top: document.querySelector(".hero").offsetHeight + 10, behavior: "instant" }));
@@ -42,7 +42,7 @@ test("translated service links keep their locale and leave space for the logo", 
     await expect(links.getByRole("link", { name: cruises })).toHaveAttribute("href", "/" + locale + "/cruises");
     await expect(links.getByRole("link", { name: catering })).toHaveAttribute("href", "/" + locale + "/catering");
     const fleet = await header.locator(".header__nav").boundingBox();
-    const logo = await header.getByRole("link", { name: "Vip Boat" }).boundingBox();
+    const logo = await header.getByRole("link", { name: "Rentmarine" }).boundingBox();
     const right = await links.boundingBox();
     expect(logo.x - (fleet.x + fleet.width)).toBeGreaterThan(10);
     expect(right.x - (logo.x + logo.width)).toBeGreaterThan(10);

@@ -48,6 +48,9 @@ body:has(#main-content > .hero) .header:not([data-past-hero]) { --nav-wash: rgb(
 }
 .header-logo {
   grid-area: 1 / 2;
+  font: 400 clamp(23px, 3.2vw, 40px)/1 Georgia, serif;
+  letter-spacing: -.025em;
+  text-transform: none;
   padding-inline: clamp(14px, 1.75vw, 25px);
   box-shadow: inset 0 0 0 2px #fff;
 }

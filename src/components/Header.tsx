@@ -1,5 +1,6 @@
 "use client";
 
+import { newsText } from "@/i18n/news";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -68,6 +69,7 @@ export function Header({ language, site }: { language: Language; site: Pick<type
   const services = language === "ru" ? topNav : [
     { label: copy.cruises, href: localized(language, "/cruises") },
     { label: copy.catering, href: localized(language, "/catering") },
+    { label: newsText[language].journal, href: localized(language, "/news") },
   ];
   const pages = t(language).pages;
   const moreLinks = language === "ru" ? [...categories.slice(4), ...extraNav] : [
@@ -105,7 +107,7 @@ export function Header({ language, site }: { language: Language; site: Pick<type
             <canvas className="header-logo__contrast" aria-hidden="true" />
             <svg className="header-logo__plate" aria-hidden="true" focusable="false">
               <defs>
-                <text id="vip-boat-glyphs" x="50%" y="50%" dy=".33em" textAnchor="middle">{site.name.toUpperCase()}</text>
+                <text id="vip-boat-glyphs" x="50%" y="50%" dy=".33em" textAnchor="middle">{site.name}</text>
                 <mask id="vip-boat-cutout" maskUnits="userSpaceOnUse" x="0" y="0" width="100%" height="100%">
                   <rect width="100%" height="100%" fill="white" />
                   <use href="#vip-boat-glyphs" fill="black" />
@@ -116,8 +118,10 @@ export function Header({ language, site }: { language: Language; site: Pick<type
             </svg>
           </Link>
 
-          <nav className="header__right" aria-label={copy.services}>
-            {services.map(({ href, label }) => <Link key={href} href={href} prefetch={false}>{label}</Link>)}
+          <nav className="header__right max-[600px]:flex!" aria-label={copy.services}>
+            {services.map(({ href, label }) => <Link key={href} href={href} prefetch={false}
+              className={href === localized(language, "/news") ? "max-[600px]:text-[10px] max-[600px]:tracking-[.06em]" : "max-[600px]:hidden!"}
+            >{label}</Link>)}
           </nav>
         </div>
       </header>

@@ -8,10 +8,19 @@ export class Conflict extends Error {
 
 const shared = globalThis as typeof globalThis & { vipBoatPrisma?: Promise<PrismaClient> };
 
-function createClient() {
+function databaseUrl() {
   const value = process.env.DATABASE_URL;
   if (!value) throw new Error("DATABASE_URL is not set");
-  const url = new URL(value);
+  return new URL(value);
+}
+
+export function boatRecordsTable() {
+  const schema = databaseUrl().searchParams.get("schema") || "public";
+  return Prisma.raw(`"${schema.replaceAll('"', '""')}"."vip_boat_records"`);
+}
+
+function createClient() {
+  const url = databaseUrl();
   const schema = url.searchParams.get("schema") || undefined;
   url.searchParams.delete("schema");
   const adapter = new PrismaPg(
@@ -80,7 +89,7 @@ export async function record<T>(key: string): Promise<Entry<T> | undefined> {
 export async function saveRecord(key: string, value: unknown, revision: number) {
   const json = JSON.stringify(value);
   const payload = JSON.parse(json) ?? Prisma.JsonNull;
-  const media = /^(?:catalog-|settings\/|vessels\/|sailing\/|partners\/|media$)/.test(key) ? photoReferences(json) : [];
+  const media = /^(?:catalog-|news-articles\/|settings\/|vessels\/|sailing\/|partners\/|media$)/.test(key) ? photoReferences(json) : [];
   async function save(db: Prisma.TransactionClient) {
     const result = revision === 0
       ? await db.boatRecord.createMany({ data: [{ key, payload, revision: 1 }], skipDuplicates: true })

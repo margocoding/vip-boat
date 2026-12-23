@@ -5,6 +5,7 @@
 @import "./prototype.css";
 @import "./experience.css";
 @import "./chat.css";
+@import "./news.css";
 
 @source "../components/**/*.tsx";
 @source "../views/**/*.tsx";

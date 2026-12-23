@@ -1,8 +1,11 @@
 @import "tailwindcss/theme.css" layer(theme);
 @import "tailwindcss/utilities.css" source(none);
 @import "../tokens.css";
+@import "prosemirror-view/style/prosemirror.css";
+@import "prosemirror-gapcursor/style/gapcursor.css";
 
 @source "./route.ts";
+@source "./news-editor.ts";
 @source "../../lib/admin*.ts";
 
 @custom-variant tablet (@media (max-width: 820px));
@@ -370,6 +373,62 @@ details + details { @apply mt-2; }
 .chat-inbox a { @apply block min-h-8 wrap-anywhere; }
 .chat-inbox small, .chat-controls a { color: #366369; }
 .chat-controls p { @apply m-0 font-[650]; }
+
+.news-edit { @apply gap-5; }
+.news-edit .edit-tools { @apply items-center bg-white; }
+.news-edit > fieldset { @apply pb-5; }
+.news-categories > span { @apply block mb-2 text-sm text-[#354b4a]; }
+.news-edit .choice, .news-delete .choice { @apply flex items-center gap-2 min-h-9 m-0; }
+.news-edit .choice input, .news-delete .choice input { @apply size-[17px] min-h-0 shrink-0 m-0 p-0 accent-brand; }
+.news-categories .choice { @apply px-2.5 border border-rule rounded-[3px] cursor-pointer; }
+.news-categories .choice:has(input:checked) { @apply border-[#aac8bd] bg-[#e3eee8] text-brand; }
+.news-cover { @apply grid grid-cols-[minmax(0,200px)_minmax(0,1fr)] items-start gap-4 phone:grid-cols-1; }
+.news-cover__preview { @apply grid place-items-center aspect-video border border-rule rounded-[3px] bg-[#edf3ef] text-center text-[#506662] text-sm; }
+.news-cover__preview img { @apply block w-full h-full max-h-40 object-contain; }
+.news-seo > summary { @apply w-fit py-2 text-brand; }
+.news-comments { @apply m-0 ps-0 list-none; }
+.news-comments > li { @apply py-3 border-b border-rule; }
+.news-comments > li > form { @apply flex flex-wrap gap-2; }
+
+.news-toolbar, .news-editor-options { @apply flex items-center flex-wrap gap-1.5 border border-rule bg-[#f2f6f3] px-2 py-1.5; }
+.news-toolbar__group { @apply flex flex-wrap items-center gap-1; }
+.news-toolbar__group + .news-toolbar__group { @apply border-l border-rule ps-1.5; }
+.news-toolbar select { @apply w-auto max-w-full; }
+.news-editor-options input { @apply flex-[1_1_10rem]; }
+.news-toolbar button, .news-toolbar select, .news-editor-options button, .news-editor-options input {
+  @apply min-h-9 px-2 py-1 text-[13px];
+}
+.news-toolbar button[aria-pressed="true"] { @apply bg-[#deede6] border-[#71968b] font-bold; }
+.news-toolbar button:disabled { @apply cursor-default opacity-50; }
+.news-editor-popup {
+  @apply fixed z-50 m-0 max-w-[calc(100vw-16px)] border border-rule bg-white p-1.5 rounded-md shadow-lg;
+}
+.news-editor-popup--selection { @apply gap-1; }
+.news-editor-popup--context { @apply grid w-64 max-h-[calc(100dvh-16px)] gap-1 overflow-y-auto; }
+.news-editor-popup--context .news-toolbar__group { @apply grid gap-0 border-0 ps-0; }
+.news-editor-popup--context .news-toolbar__group + .news-toolbar__group { @apply border-t border-rule pt-1; }
+.news-editor-popup button { @apply min-h-9 min-w-9 border-transparent px-2.5 py-1 text-[13px]; }
+.news-editor-popup--context button { @apply justify-start text-left; }
+.news-editor-popup button:is([aria-pressed="true"], [aria-checked="true"]) { @apply bg-[#deede6] border-[#71968b]; }
+.news-editor-popup--selection [aria-label="Жирный"] { @apply font-bold; }
+.news-editor-popup--selection [aria-label="Курсив"] { @apply italic; }
+.news-editor-popup--selection [aria-label="Подчёркнутый"] { @apply underline; }
+.news-editor-surface { @apply min-w-0 max-h-[65dvh] overflow-auto border border-rule bg-white; }
+.news-editor-surface .tiptap { @apply min-h-80 p-4 leading-relaxed wrap-anywhere; }
+.news-editor-surface .tiptap :is(h2,h3,h4,p,ol,ul,blockquote) { @apply mt-0 mb-3; }
+.news-editor-surface .tiptap h2 { @apply text-2xl; }
+.news-editor-surface .tiptap h3 { @apply text-xl; }
+.news-editor-surface .tiptap :is(ul,ol) { @apply ps-5; }
+.news-editor-surface .tiptap img { @apply block h-auto max-w-full; }
+.news-editor-surface .tiptap td, .news-editor-surface .tiptap th { @apply min-w-[70px] border border-rule p-2; }
+.news-editor-surface .tiptap :is(td,th) p { @apply m-0; }
+.news-editor-surface .tiptap :is(th,.selectedCell) { @apply bg-[#e8f0ee]; }
+.news-editor-surface .tiptap [data-news-block] { @apply border-l-2 border-rule ps-3; }
+.assets dialog[data-image-picker] { @apply w-[min(94vw,700px)] overflow-y-auto p-4; }
+.assets [data-image-picker] header { @apply mb-4; }
+.assets [data-image-picker] > label { @apply mb-3; }
+.assets [data-image-picker] form { @apply p-0 mt-3; }
+.assets [data-image-picker] .asset-thumb img { @apply m-0; }
 .chat-messages { max-height: clamp(180px, 38dvh, 430px); }
 .chat-messages li { @apply max-w-[92%] w-fit py-[7px] px-2.5 bg-white border border-rule; }
 .chat-messages li[data-role="manager"], .chat-messages li[data-role="ai"] { justify-self: end; background: #e6f1ed; }

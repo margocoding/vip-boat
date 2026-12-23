@@ -24,8 +24,8 @@ export async function GET() {
   const body = `<?xml version="1.0" encoding="UTF-8"?>
 <yml_catalog date="${new Date().toISOString().replace("T", " ").slice(0, 19)}">
   <shop>
-    <name>Vip Boat</name>
-    <company>Vip Boat — аренда яхт, катеров и теплоходов в Санкт-Петербурге</company>
+    <name>Rentmarine</name>
+    <company>Rentmarine — аренда яхт, катеров и теплоходов в Санкт-Петербурге</company>
     <url>${xml(origin.href)}</url>
     <currencies><currency id="RUB" rate="1"/></currencies>
     <categories>${categories.map((section, index) => `<category id="${index + 1}">${xml(fleetSections[section].title)}</category>`).join("")}</categories>

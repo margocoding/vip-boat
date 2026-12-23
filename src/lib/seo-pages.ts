@@ -7,6 +7,9 @@ import { t } from "@/i18n/messages";
 import { fleetContent, vesselRows, editorialRows, readSite, partnerRows, readMediaSettings, partnerText, homeHero, vesselShownIn, programShownIn, saleRows, salePage, saleShownIn, saleText } from "./content";
 import { sourceSeo } from "./catalog-source";
 import { heroPoster } from "./hero-media";
+import { archiveMonth, articlePath, type NewsCategory } from "@/data/news";
+import { newsText } from "@/i18n/news";
+import { isPublishedNews, newsEdition, newsRecord, newsRows, newsRubrics, newsSummary, publishedNews } from "./news";
 
 export const origin = new URL(process.env.VIP_BOAT_SITE_URL || "https://rentmarine.ru");
 
@@ -32,6 +35,23 @@ export const pageInfo = cache(async (language: Language, path: string): Promise<
   const [section, slug, sub] = paged ? [paged[1]] : path.slice(1).split("/");
   if (!section || (!paged && !/^\/[a-z0-9-]+(?:\/[a-z0-9-]+){0,2}$/.test(path))) return;
   if (paged && !isFleetSection(section)) return;
+  if (section === "news") {
+    const text = newsText[language];
+    if (!slug) return { name: text.title, description: text.description, type: "CollectionPage" };
+    if (slug === "category" && sub && Object.hasOwn(text.categories, sub)) {
+      return { name: text.categories[sub as NewsCategory], description: text.description, type: "CollectionPage" };
+    }
+    if (slug === "archive" && sub && /^\d{4}-(0[1-9]|1[0-2])$/.test(sub)) {
+      const month = (await publishedNews(language)).some(article => article.publishedAt.startsWith(sub));
+      if (month) return { name: archiveMonth(sub, language) + " · " + text.archive, description: text.description, type: "CollectionPage", noindex: true };
+    }
+    if (sub) return;
+    const row = await newsRecord(slug);
+    const article = row && newsEdition(row.value, language);
+    if (article) return { name: article.title, description: newsSummary(article), image: article.image,
+      legacy: { title: article.seoTitle, description: article.seoDescription }, draft: !isPublishedNews(article) };
+    return;
+  }
   if (isFleetSection(section) && !sub) {
     if (!slug) {
       const page = paged ? Number(paged[2]) : 1;
@@ -69,7 +89,7 @@ export const pageInfo = cache(async (language: Language, path: string): Promise<
     return { name: text.name, description: summary || text.meta, image: item.image, draft: !item.published };
   }
   if (slug || sub) return;
-  if (section === "contacts") return { name: copy.contact, description: `${copy.contact} · Vip Boat · ${(await readSite()).phone}`, type: "ContactPage" };
+  if (section === "contacts") return { name: copy.contact, description: `${copy.contact} · Rentmarine · ${(await readSite()).phone}`, type: "ContactPage" };
   if (section === "spasibo") return { name: t(language).enquiries.title, description: t(language).enquiries.received, noindex: true };
   if (section === "izbrannoe") return { name: copy.favorites, description: copy.favorites, noindex: true };
   if (section === "prodazha-yacht" || section === "sudovladeltsam") {
@@ -79,7 +99,7 @@ export const pageInfo = cache(async (language: Language, path: string): Promise<
   if (language !== "ru") return;
   if (Object.hasOwn(supplementary, section)) {
     const p = supplementary[section as keyof typeof supplementary];
-    return { name: p.title, description: p.description, singleLanguage: true, noindex: section === "news" };
+    return { name: p.title, description: p.description, singleLanguage: true };
   }
   if (Object.hasOwn(documents, section)) return { name: documents[section], description: documentPreviews[section], noindex: true, singleLanguage: true };
 });
@@ -110,8 +130,9 @@ export const pageDirectory = cache(async (): Promise<PageLink[]> => {
     for (const partner of partners) add("/catering/partners/" + partner.slug, partner.name, false, !partner.published);
   }
   for (const [slug, p] of Object.entries(supplementary)) {
+    if (slug === "news") continue;
     if (slug !== "prodazha-yacht" && slug !== "sudovladeltsam") {
-      pages.push({ address: "/" + slug, name: p.title, noindex: slug === "news" });
+      pages.push({ address: "/" + slug, name: p.title });
       continue;
     }
     for (const language of languages) pages.push({ address: localized(language, "/" + slug), name: t(language).pages[slug].title });
@@ -120,5 +141,15 @@ export const pageDirectory = cache(async (): Promise<PageLink[]> => {
     for (const language of languages) if (saleShownIn(item, language))
       pages.push({ address: localized(language, item.href), name: saleText(item, language).name, draft: !item.published });
   for (const [slug, name] of Object.entries(documents)) pages.push({ address: "/" + slug, name, noindex: true, redirected: Boolean(media.documents?.[slug]) });
+  const articles = await newsRows();
+  for (const language of languages) {
+    const copy = newsText[language];
+    pages.push({ address: localized(language, "/news"), name: copy.title });
+    for (const { value } of articles) {
+      const article = newsEdition(value, language);
+      if (article?.title) pages.push({ address: articlePath(value.slug, language), name: article.title, draft: !isPublishedNews(article) });
+    }
+    for (const key of newsRubrics(await publishedNews(language))) pages.push({ address: localized(language, "/news/category/" + key), name: copy.categories[key] });
+  }
   return pages;
 });

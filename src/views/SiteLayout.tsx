@@ -67,8 +67,8 @@ export default async function SiteLayout({ children, language }: { children: Rea
         <EnquireProvider language={language}>
           <Header language={language} site={{ name, phone, phoneHref, socials }} />
           <main id="main-content" tabIndex={-1}>{children}</main>
-          <Footer language={language} />
           <CookieConsent language={language} />
+          <Footer language={language} />
           <VisitorChat language={language} />
         </EnquireProvider>
       </body>

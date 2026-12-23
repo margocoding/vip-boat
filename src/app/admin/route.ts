@@ -4,6 +4,7 @@ import { salesCatalog } from "@/lib/fleet-order";
 import { adminChatScript, chatPanel, submitChatPrompt } from "@/lib/admin-chat";
 import { chatSocketPolicy } from "@/lib/chat-ticket";
 import { seoLink, seoPanel, saveSeoForm } from "@/lib/admin-seo";
+import { newsAdmin, saveNewsAdmin } from "@/lib/admin-news";
 import { createHash } from "node:crypto";
 import { authorize, changePassword, sameOrigin, setupFile } from "@/lib/admin-auth";
 import { channelLabels, type Channel } from "@/lib/notification-channels";
@@ -54,7 +55,7 @@ const headers = {
     createHash("sha256").update(script).digest("base64") +
     "'; style-src 'self'; connect-src 'self'; font-src 'self'; img-src 'self' blob:; frame-ancestors 'none'; form-action 'self'; base-uri 'none'",
 };
-const panelLabels = { ...groups, password: "Пароль", seo: "SEO страниц", "fleet-order": "Порядок судов", chat: "Чаты" };
+const panelLabels = { ...groups, password: "Пароль", seo: "SEO страниц", "fleet-order": "Порядок судов", chat: "Чаты", news: "Статьи журнала" };
 type PanelSection = keyof typeof panelLabels;
 function url(section: PanelSection, params: Record<string, string> = {}) {
   return "/admin?" + new URLSearchParams({ section, ...params });
@@ -64,15 +65,16 @@ const link = (href: string, label: string, css = "") =>
 const navSections = [
   ["Работа", ["enquiries", "chat", "vessels", "fleet-order", "sales", "pricing"]],
   ["Программы", ["routes", "events", "cruises", "catering", "partners"]],
-  ["Сайт", ["site", "landing", "media", "seo"]],
+  ["Сайт", ["site", "landing", "news", "media", "seo"]],
   ["Учётная запись", ["password"]],
 ] as const;
 function page(group: PanelSection, title: string, content: string, status = 200, beforeTitle = "",
-  options: { socketOrigin?: string; photoEditor?: boolean } = {},
+  options: { socketOrigin?: string; photoEditor?: boolean; newsEditor?: boolean } = {},
 ) {
   let policy = headers["Content-Security-Policy"];
   if (options.socketOrigin) policy = policy.replace("connect-src 'self'", "connect-src 'self' " + options.socketOrigin);
   if (options.photoEditor) policy = policy.replace("img-src 'self' blob:;", "img-src 'self' blob: https:;");
+  if (options.newsEditor) policy = policy.replace("script-src ", "script-src 'self' ").replace("img-src 'self' blob:;", "img-src 'self' blob: https:;");
   const links = navSections
     .map(
       ([label, keys]) =>
@@ -103,7 +105,7 @@ function page(group: PanelSection, title: string, content: string, status = 200,
   return new Response(
     '<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>' +
       escape(title) +
-      ' | Vip Boat</title><link rel="stylesheet" href="/admin-workspace.css"></head><body><a class="skip" href="#content" tabindex="0">Перейти к содержимому</a><header><a class="brand text-[22px] leading-none tracking-[0.18em] text-white whitespace-nowrap no-underline phone:text-[19px]" href="/admin">VIP BOAT</a><span>Панель управления</span>' +
+      ' | Rentmarine</title><link rel="stylesheet" href="/admin-workspace.css"></head><body><a class="skip" href="#content" tabindex="0">Перейти к содержимому</a><header><a class="brand text-[22px] leading-none tracking-[0.1em] text-white whitespace-nowrap no-underline phone:text-[19px]" href="/admin">RENTMARINE</a><span>Панель управления</span>' +
       link("/", "Открыть сайт ↗", "site-link") +
       "</header>" +
       mobile +
@@ -115,7 +117,7 @@ function page(group: PanelSection, title: string, content: string, status = 200,
       content +
       "</main></div><script>" +
       script +
-      "</script></body></html>",
+      "</script>" + (options.newsEditor ? '<script src="/admin-news-editor.js" defer></script>' : "") + "</body></html>",
     { status, headers: { ...headers, "Content-Security-Policy": policy } },
   );
 }
@@ -486,6 +488,14 @@ export async function GET(request: Request) {
   const denied = await authorize(request, password);
   if (denied) return denied;
   try {
+    if (!password && request.headers.get("X-Asset-Page") === "1") {
+      const pick = params.get("section") === "news" && params.get("assetPicker") === "image";
+      return new Response(await assetLibrary(params, pick), { headers });
+    }
+    if (params.get("section") === "news") {
+      const current = await newsAdmin(params);
+      return page("news", current.title, current.body, 200, current.beforeTitle, { newsEditor: current.editor });
+    }
     if (params.get("section") === "chat") {
       const current = await chatPanel(params);
       return page("chat", current.title, current.body, 200, "", { socketOrigin: chatSocketPolicy(request) });
@@ -495,7 +505,6 @@ export async function GET(request: Request) {
       const panel = await seoPanel(params);
       return page("seo", panel.title, panel.html, panel.status);
     }
-    if (!password && request.headers.get("X-Asset-Page") === "1") return new Response(await assetLibrary(params), { headers });
     return password ? await passwordPage() : await render(params);
   } catch (error) {
     const f = problem(error);
@@ -508,6 +517,18 @@ export async function POST(request: Request) {
   if (denied) return denied;
   if (!sameOrigin(request)) return new Response(null, { status: 403, headers });
   const params = new URL(request.url).searchParams;
+  if (params.get("section") === "news") {
+    const form = await readUrlEncoded(request, 3 * 1024 * 1024);
+    try {
+      if (!form) throw new Problem(400, "Форма статьи превышает допустимый размер или повреждена.");
+      const location = await saveNewsAdmin(params, form);
+      return new Response(null, { status: 303, headers: { ...headers, Location: location } });
+    } catch (error) {
+      const failure = problem(error);
+      const current = await newsAdmin(params, form ?? undefined, failure).catch(() => undefined);
+      return page("news", current?.title ?? "Статьи журнала", current?.body ?? escape(failure.message), failure.status, current?.beforeTitle, { newsEditor: current?.editor });
+    }
+  }
   if (params.get("section") === "chat" && params.get("prompt") === "1") {
     try {
       const location = await submitChatPrompt(request);

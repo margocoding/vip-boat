@@ -35,8 +35,8 @@ export async function GET(_request: Request, { params }: { params: Promise<{ sec
 
   const doc = await PDFDocument.create();
   doc.registerFontkit(fontkit);
-  doc.setTitle(vessel.name + " | Vip Boat");
-  doc.setAuthor("Vip Boat");
+  doc.setTitle(vessel.name + " | Rentmarine");
+  doc.setAuthor("Rentmarine");
   const source = await readFile(join(process.cwd(), "public", "fonts", "manrope.ttf"));
   const font = await doc.embedFont(source, { subset: true });
   const page = doc.addPage([595.28, 841.89]);
@@ -48,7 +48,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ sec
   const headline = wrap(vessel.name, font, 32, width);
   const titleSize = headline.length > 2 || headline.some(line => font.widthOfTextAtSize(line, 32) > width) ? 23 : 32;
 
-  draw("VIP BOAT", 780, 16, accent);
+  draw("Rentmarine", 780, 16, accent);
   page.drawLine({ start: { x: left, y: 765 }, end: { x: left + width, y: 765 }, thickness: 1, color: accent });
   let y = 714;
   for (const title of wrap(vessel.name, font, titleSize, width).slice(0, 3)) {
@@ -94,7 +94,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ sec
     draw(line + (index === availableLines - 1 && lines.length > availableLines ? "…" : ""), y - index * 17, 12);
   }
   page.drawLine({ start: { x: left, y: 93 }, end: { x: left + width, y: 93 }, thickness: 1, color: accent });
-  draw((await readSite()).phone + "  ·  vip-boat.ru", 65, 12, accent);
+  draw((await readSite()).phone + "  ·  rentmarine.ru", 65, 12, accent);
   const body = new Uint8Array(await doc.save());
   return new Response(body, {
     headers: {

@@ -26,7 +26,7 @@ const placements = [
 async function open(page, url) {
   const response = await page.goto(url);
   expect(response.status()).toBe(200);
-  await expect(page.getByRole("link", { name: "Vip Boat", exact: true }).first()).toBeVisible();
+  await expect(page.getByRole("link", { name: "Rentmarine", exact: true }).first()).toBeVisible();
   await page.evaluate(() => document.fonts.ready);
   await expectPageFits(page);
 }

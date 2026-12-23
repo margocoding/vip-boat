@@ -55,6 +55,7 @@ RUN mv public/media /app/media-seed \
     && mkdir public/media \
     && chown nextjs:nodejs public/media
 COPY --from=builder --chown=nextjs:nodejs /app/public/admin-workspace.css ./public/admin-workspace.css
+COPY --from=builder --chown=nextjs:nodejs /app/public/admin-news-editor.js ./public/admin-news-editor.js
 COPY --from=migration-cli /cli/node_modules ./node_modules
 COPY prisma.config.ts ./
 COPY prisma ./prisma

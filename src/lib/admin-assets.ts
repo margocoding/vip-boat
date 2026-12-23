@@ -8,6 +8,7 @@ let libraryRequest;
 async function loadAssetPage(href, navigation) {
   const library = document.querySelector("[data-asset-list]");
   if (!library) return;
+  const picker = library.closest("[data-image-picker]");
   libraryRequest?.abort();
   const request = new AbortController();
   libraryRequest = request;
@@ -19,9 +20,9 @@ async function loadAssetPage(href, navigation) {
     if (request.signal.aborted || !library.isConnected) return;
     next.querySelectorAll("[data-copy-link], [data-delete-photo]").forEach(button => { button.hidden = false; });
     library.replaceWith(next);
-    if (navigation === "push") history.pushState(history.state, "", href);
-    if (navigation === "upload" && new URL(location.href).searchParams.has("assetPage")) history.replaceState(history.state, "", href);
-    if (navigation === "delete") history.replaceState(history.state, "", next.dataset.currentPage);
+    if (!picker && navigation === "push") history.pushState(history.state, "", href);
+    if (!picker && navigation === "upload" && new URL(location.href).searchParams.has("assetPage")) history.replaceState(history.state, "", href);
+    if (!picker && navigation === "delete") history.replaceState(history.state, "", next.dataset.currentPage);
     if (navigation === "push" || navigation === "back" || navigation === "delete") next.querySelector("h2").focus();
   } catch (error) {
     if (error.name === "AbortError") return;
@@ -31,7 +32,7 @@ async function loadAssetPage(href, navigation) {
 }
 window.addEventListener("popstate", () => {
   const library = document.querySelector("[data-asset-list]");
-  if (!library) return;
+  if (!library || library.closest("[data-image-picker]")) return;
   libraryRequest?.abort();
   const params = new URL(location.href).searchParams;
   if ((params.get("assetPage") || "1") !== library.dataset.page || (params.get("assetQuery") || "").trim() !== library.dataset.query)
@@ -175,13 +176,21 @@ document.addEventListener("submit", async event => {
     address.querySelector("label span").textContent = data.type === "application/zip" ? "Веб-версия тура" : "Ссылка на файл";
     const input = address.querySelector("input");
     input.value = data.url;
+    const pick = address.querySelector("[data-use-asset]");
+    if (pick) {
+      pick.hidden = !data.type?.startsWith("image/");
+      pick.dataset.useAsset = data.url;
+    }
     for (const [variant, value] of [["desktop", data.tourDesktopUrl], ["archive", data.tourDesktopArchiveUrl]]) {
       const row = form.querySelector('[data-address="' + variant + '"]');
       if (!row || !value) continue;
       row.hidden = false;
       row.querySelector("input").value = value;
     }
-    if (form.contains(document.activeElement)) { input.focus(); input.select(); }
+    if (form.contains(document.activeElement)) {
+      if (pick && !pick.hidden) pick.focus();
+      else { input.focus(); input.select(); }
+    }
     if (library && !libraryRequest) {
       if (library === libraryAtStart) await loadAssetPage(library.dataset.firstPage, "upload");
       else await loadAssetPage(library.dataset.currentPage);
@@ -190,24 +199,27 @@ document.addEventListener("submit", async event => {
     if (version === selectionVersion) status.textContent = "Загрузка прервалась. Проверьте соединение и попробуйте ещё раз.";
   } finally { if (version === selectionVersion) button.disabled = false; }
 });`;
-function fileLink(name: string, value: string, fresh = false, variant = "") {
+function fileLink(name: string, value: string, fresh = false, variant = "", pick = false) {
   const label = escape(name).replaceAll("_", "_<wbr>");
-  return `<div class="file-link grid"${fresh ? ` data-address="${escape(variant)}" hidden` : ""}><label><span>${label}</span><input readonly value="${escape(value)}"></label><button type="button" class="secondary" data-copy-link hidden>Копировать ссылку</button><span role="status"></span></div>`;
+  const button = pick ? 'data-use-asset hidden>Выбрать фото' : 'data-copy-link hidden>Копировать ссылку';
+  return `<div class="file-link grid"${fresh ? ` data-address="${escape(variant)}" hidden` : ""}><label><span>${label}</span><input readonly value="${escape(value)}"></label><button type="button" class="secondary" ${button}</button><span role="status"></span></div>`;
 }
-function assetRow(asset: Asset) {
+function assetRow(asset: Asset, pick = false) {
   const url = escape(asset.url);
   const thumbnail = asset.type.startsWith("image/") && getImageProps({ src: asset.url, width: 88, height: 66, alt: "" }).props;
   const preview = thumbnail
     ? `<a class="asset-thumb grid place-items-center w-full min-h-12 text-brand" href="${url}" data-preview="${escape(asset.name)}" aria-label="Увеличить изображение · ${escape(asset.name)}"><img src="${escape(thumbnail.src)}" srcset="${escape(thumbnail.srcSet ?? thumbnail.src)}" alt="" loading="lazy" width="88" height="66"></a>`
     : `<a class="asset-thumb grid place-items-center w-full min-h-12 text-brand" href="${url}" target="_blank" rel="noopener">${asset.type.startsWith("video/") ? "Видео" : asset.type === "application/zip" ? "3D-тур" : "PDF"} ↗</a>`;
+  if (pick) return `<li>${preview}<div class="flex flex-wrap items-center justify-between gap-2 min-w-0">
+    <span class="wrap-anywhere">${escape(asset.name)}</span><button type="button" class="secondary" data-use-asset="${url}">Выбрать фото</button></div></li>`;
   const remove = thumbnail && asset.url.startsWith("/uploads/")
     ? `<button type="button" class="secondary asset-remove" hidden data-delete-photo="${url}" data-photo-name="${escape(asset.name)}" aria-label="Удалить фото · ${escape(asset.name)}">Удалить фото</button>` : "";
   return `<li>${preview}<div class="asset-details min-w-0">${fileLink(asset.name, asset.url)}${asset.tourDesktopUrl ? fileLink("Приложение Windows", asset.tourDesktopUrl) : ""}${asset.tourDesktopArchiveUrl ? fileLink("Архив для компьютера", asset.tourDesktopArchiveUrl) : ""}${remove}</div></li>`;
 }
 
-export async function assetLibrary(params: URLSearchParams) {
+export async function assetLibrary(params: URLSearchParams, pick = false) {
   const search = (params.get("assetQuery") || "").trim();
-  const { page, pages, total, items } = await uploadPage(params.get("assetPage"), search);
+  const { page, pages, total, items } = await uploadPage(params.get("assetPage"), search, pick);
   const assets = await Promise.all(items.map(async item => {
     const id = item.type === "application/zip" ? /^\/tour-assets\/([a-f0-9]{64}(?:-[a-f0-9]{32})?)\//.exec(item.url)?.[1] : undefined;
     return id ? (await tourPackageInfo(id) ?? item) : item;
@@ -223,20 +235,45 @@ export async function assetLibrary(params: URLSearchParams) {
   const link = (n: number, label: string) => `<a data-asset-page href="${href(n)}">${label}</a>`;
   return `<section id="media-library" data-asset-list data-page="${page}" data-query="${escape(search)}" data-current-page="${href(page)}" data-first-page="${href(1)}"><h2 tabindex="-1">Медиатека</h2>
     <form action="/admin#media-library" method="get" data-asset-search>${fields}<label>Название файла или судна<input type="search" name="assetQuery" value="${escape(search)}"></label><button type="submit" class="secondary">Найти</button></form>
-    ${total ? `<p>Файлов: ${total}</p><ul class="asset-list">${assets.map(assetRow).join("")}</ul>` : "<p>Файлы не найдены.</p>"}
+    ${total ? `<p>Файлов: ${total}</p><ul class="asset-list">${assets.map(asset => assetRow(asset, pick)).join("")}</ul>` : "<p>Файлы не найдены.</p>"}
     ${pages > 1 ? `<nav class="pager" aria-label="Страницы медиатеки">${page > 1 ? link(page - 1, "← Назад") : ""}
       <span>Страница ${page} из ${pages}</span>${page < pages ? link(page + 1, "Смотреть дальше →") : ""}</nav>` : ""}
     <span role="status" data-library-status></span></section>`;
 }
 
+function uploadForm(imagesOnly = false) {
+  const images = "image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp";
+  const accept = imagesOnly ? images : images + ",video/mp4,video/webm,application/pdf,application/zip,.mp4,.webm,.pdf,.zip";
+  const label = imagesOnly ? "Фото в JPG, PNG или WebP" : "Фото, видео, PDF или ZIP-пакет 3D-тура до 512 МБ";
+  return `<noscript><p>Для загрузки файла включите JavaScript.</p></noscript><form data-upload hidden>
+    <label>${label}<input type="file" accept="${accept}" required></label>
+    <figure data-local-preview hidden><img alt="Предпросмотр выбранного изображения"><figcaption>Выбранное изображение</figcaption></figure>
+    <button type="submit">Загрузить файл</button><span data-upload-status role="status"></span>
+    ${fileLink("Ссылка на файл", "", true, "web", imagesOnly)}
+    ${imagesOnly ? "" : fileLink("Приложение Windows", "", true, "desktop") + fileLink("Архив для компьютера", "", true, "archive")}
+    </form>`;
+}
+
+const previewDialog = '<dialog data-preview-dialog aria-labelledby="asset-preview-title"><header><h2 id="asset-preview-title">Предпросмотр</h2><button type="button" class="secondary" data-close-preview>Закрыть</button></header><img alt=""></dialog>';
+
+export async function imagePicker() {
+  const library = await assetLibrary(new URLSearchParams({ section: "news", assetPicker: "image" }), true);
+  return `<div class="assets">
+    <dialog data-image-picker aria-labelledby="image-picker-title"><header><h2 id="image-picker-title">Выбрать изображение</h2>
+    <button type="button" class="secondary" data-close-image-picker>Закрыть</button></header>
+    <label data-picker-alt hidden>Описание изображения<input maxlength="400"></label>
+    <details class="sheet" data-picker-external hidden><summary>Вставить по ссылке</summary>
+    <div class="file-link grid mt-2.5"><label>Ссылка на изображение<input type="url" placeholder="https://…"></label>
+    <button type="button" class="secondary" data-picker-insert>Вставить фото</button><span role="status"></span></div></details>
+    <details class="sheet"><summary>Загрузить новое фото</summary>${uploadForm(true)}</details>${library}</dialog>
+    ${previewDialog}</div>`;
+}
+
 export async function uploadPanel(params: URLSearchParams) {
   return (
-    '<details class="sheet assets"' + (params.has("assetPage") || params.has("assetQuery") ? " open" : "") + '><summary>Загрузка и ссылки на файлы</summary><noscript><p>Для загрузки файла включите JavaScript.</p></noscript><form data-upload hidden>' +
-    '<label>Фото, видео, PDF или ZIP-пакет 3D-тура до 512 МБ<input type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm,application/pdf,application/zip,.jpg,.jpeg,.png,.webp,.mp4,.webm,.pdf,.zip" required></label>' +
-    '<figure data-local-preview hidden><img alt="Предпросмотр выбранного изображения"><figcaption>Выбранное изображение</figcaption></figure>' +
-    '<button type="submit">Загрузить файл</button><span data-upload-status role="status"></span>' + fileLink("Ссылка на файл", "", true, "web") + fileLink("Приложение Windows", "", true, "desktop") + fileLink("Архив для компьютера", "", true, "archive") + "</form>" +
+    '<details class="sheet assets"' + (params.has("assetPage") || params.has("assetQuery") ? " open" : "") + '><summary>Загрузка и ссылки на файлы</summary>' + uploadForm() +
     await assetLibrary(params) +
-    '<dialog data-preview-dialog aria-labelledby="asset-preview-title"><header><h2 id="asset-preview-title">Предпросмотр</h2><button type="button" class="secondary" data-close-preview>Закрыть</button></header><img alt=""></dialog>' +
+    previewDialog +
     '<dialog data-photo-removal aria-labelledby="asset-removal-title"><h2 id="asset-removal-title">Удалить фотографию?</h2>' +
     '<img alt=""><p data-photo-name></p><p>Файл будет удалён из медиатеки.</p><div class="actions"><button type="button" class="secondary" autofocus data-keep-photo>Оставить фото</button>' +
     '<button type="button" class="danger" data-confirm-photo>Удалить файл</button></div><p role="status"></p></dialog>' +
