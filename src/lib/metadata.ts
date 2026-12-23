@@ -28,7 +28,10 @@ export async function pageMetadata(language: Language, path: string): Promise<Me
   if (!info.singleLanguage) {
     await Promise.all(languages.map(async lang => {
       const address = localized(lang, path);
-      if (lang !== language && lang === "zh" && !(await pageInfo(lang, path))) return;
+      if (lang !== language && (lang === "zh" || path.startsWith("/news"))) {
+        const edition = await pageInfo(lang, path);
+        if (!edition || (path.startsWith("/news") && edition.draft)) return;
+      }
       const settings = (await pageOverride(address))?.value;
       if (isIndexable(info.noindex, settings?.indexing) && isSelfCanonical(address, settings?.canonical)) {
         alternates[lang === "zh" ? "zh-Hans" : lang] = new URL(address, origin).href;
@@ -40,7 +43,7 @@ export async function pageMetadata(language: Language, path: string): Promise<Me
     title: { absolute: title }, description,
     robots: { index: isIndexable(info.noindex, config.indexing), follow: config.following === "follow" },
     alternates: { canonical, languages: alternates },
-    openGraph: { title, description, url: canonical, type: "website", siteName: "Vip Boat",
+    openGraph: { title, description, url: canonical, type: "website", siteName: "Rentmarine",
       locale: { ru: "ru_RU", en: "en_GB", zh: "zh_CN" }[language], images: [{ url: image, alt: info.name }] },
     twitter: { card: "summary_large_image", title, description, images: [image] },
   };
@@ -57,10 +60,10 @@ export async function structuredPage(language: Language, path: string, previewDr
   const product = language === "ru" ? await sourceProductSchema(path) : undefined;
   const organization = new URL("/#organization", origin).href;
   if (path === "/" || product) graph.push({ "@type": "WebSite", "@id": new URL("/#website", origin).href,
-    url: origin.origin + "/", name: "Vip Boat", ...(product && { publisher: { "@id": organization } }) });
+    url: origin.origin + "/", name: "Rentmarine", ...(product && { publisher: { "@id": organization } }) });
   if (product) {
     const site = await readSite();
-    graph.push({ "@type": ["LocalBusiness", "TravelAgency"], "@id": organization, name: "Vip Boat", url: origin.origin + "/",
+    graph.push({ "@type": ["LocalBusiness", "TravelAgency"], "@id": organization, name: "Rentmarine", url: origin.origin + "/",
       telephone: site.phone, logo: new URL("/icon.png", origin).href, address: { "@type": "PostalAddress", addressCountry: "RU", addressLocality: site.city } });
     page.breadcrumb = { "@id": canonical + "#breadcrumb" };
     const trail = [["Главная", origin.origin + "/"], [info.sectionName, new URL("/" + path.split("/")[1], origin).href], [info.name, canonical]];

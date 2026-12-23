@@ -1,5 +1,6 @@
 export const languages = ["ru", "en", "zh"] as const;
 export type Language = typeof languages[number];
+export const locales = { ru: "ru-RU", en: "en-GB", zh: "zh-CN" } as const;
 
 export function isLanguage(value: string): value is Language {
   return (languages as readonly string[]).includes(value);
@@ -10,7 +11,7 @@ export function localized(language: Language, path = "/") {
 
 const translatedSections = new Set([
   "arenda-yachty", "arenda-catera", "arenda-teplohoda", "arenda-parusnyh-yacht", "routes", "catering", "events", "cruises", "contacts", "izbrannoe", "spasibo",
-  "prodazha-yacht", "sudovladeltsam",
+  "prodazha-yacht", "sudovladeltsam", "news",
 ]);
 
 export const languageCookie = "vip-language";

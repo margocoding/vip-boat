@@ -110,6 +110,13 @@ export function editorGroup(id: string, title: string, body: string, attributes 
   const html = `<fieldset id="${target}" tabindex="-1" ${attributes}><legend>${escape(title)}</legend>${body}</fieldset>`;
   return { target, title, html };
 }
+
+export function editorIndex(sections: readonly { target: string; title: string }[]) {
+  if (sections.length < 4) return "";
+  return '<div class="edit-tools"><details class="section-jump min-w-0"><summary>Разделы формы</summary><nav aria-label="Разделы формы">'
+    + sections.map(section => `<a href="#${section.target}">${escape(section.title)}</a>`).join("")
+    + '</nav></details><button type="submit" class="secondary">Сохранить изменения</button></div>';
+}
 function blockRow(block: BlockInput = {}, error?: InvalidInput) {
   const line = error?.table?.line;
   const invalid = error

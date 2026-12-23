@@ -1,3 +1,4 @@
+import { newsText } from "@/i18n/news";
 import Link from "next/link";
 import { categories, extraNav, topNav } from "@/data/site";
 import { documents } from "@/data/editorial";
@@ -21,6 +22,7 @@ export async function Footer({ language }: { language: Language }) {
   const pages = language === "ru" ? [...topNav, ...extraNav] : [
     { label: copy.cruises, href: localized(language, "/cruises") },
     { label: copy.catering, href: localized(language, "/catering") },
+    { label: newsText[language].journal, href: localized(language, "/news") },
     { label: copy.routes, href: localized(language, "/routes") },
     { label: t(language).home.events, href: localized(language, "/events") },
     { label: sections["prodazha-yacht"].title, href: localized(language, "/prodazha-yacht") },
@@ -74,15 +76,19 @@ export async function Footer({ language }: { language: Language }) {
         </div>
         {language === "ru" && <div>
           <h3>{copy.documents}</h3>
-          {Object.entries(documents).filter(([slug]) => slug !== "ai-content-agreement").map(([slug, title]) => (
+          {Object.entries(documents).filter(([slug]) => slug !== "ai-content-agreement" && slug !== "cookies").map(([slug, title]) => (
             <Link key={slug} href={`/${slug}`} prefetch={false}>{title}</Link>
           ))}
         </div>}
       </div>
 
       <div className="footer__legal pt-6.5 border-t border-t-rule grid gap-2 text-xs text-muted">
+        <Link href={localized(language)} className="mb-[.35rem] inline-flex items-center gap-[.6rem] justify-self-start font-[Georgia,serif] text-[28px] leading-none font-normal tracking-[-.05em] text-[#142a33]">
+          <span className="size-[25px] shrink-0 bg-[url('/icon.png')] bg-contain bg-center bg-no-repeat" aria-hidden="true" />{site.name}
+        </Link>
         <p>© {site.name}, {new Date().getFullYear()}.</p>
         {language === "ru" && <p>{site.legal.owner} (ИНН {site.legal.inn}, ОГРНИП {site.legal.ogrnip})</p>}
+        <Link className="justify-self-start underline underline-offset-2" href="/cookies#legal-4" prefetch={false}>{t(language).ui.cookieConsent.policy}</Link>
         <LanguageSwitch language={language} />
       </div>
     </footer>

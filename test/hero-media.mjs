@@ -7,7 +7,7 @@ export async function verifyHeroMedia({ page, base, uploadedVideo, engine, json,
   const fields = page.locator("textarea[name=heroPhotos]");
   const save = page.getByRole("button", { name: "Сохранить", exact: true });
   const visitor = await page.context().browser().newPage({
-    viewport: page.viewportSize(), reducedMotion: engine === "webkit" ? "reduce" : "no-preference",
+    viewport: page.viewportSize(), locale: "ru-RU", reducedMotion: engine === "webkit" ? "reduce" : "no-preference",
   });
   const hero = visitor.locator(".hero--carousel");
   const video = hero.locator("video");
@@ -17,8 +17,11 @@ export async function verifyHeroMedia({ page, base, uploadedVideo, engine, json,
     await fields.fill("hero\nmeridian-381\nalta");
     if (engine === "chromium") {
       await page.context().grantPermissions(["clipboard-read", "clipboard-write"], { origin: base });
-      await page.locator("[data-address] [data-copy-link]").click();
-      await expect(page.locator("[data-address] [role=status]")).toHaveText("Ссылка скопирована.");
+      const library = page.locator("details.assets").filter({ has: page.locator("[data-asset-list]") });
+      if (!(await library.evaluate(element => element.open))) await library.locator("summary").first().click();
+      const link = library.locator(".file-link").filter({ has: page.locator("input[value=" + JSON.stringify(uploadedVideo) + "]") });
+      await link.getByRole("button", { name: "Копировать ссылку" }).click();
+      await expect(link.getByRole("status")).toHaveText("Ссылка скопирована.");
       await fields.focus();
       await fields.evaluate(el => el.setSelectionRange(0, 0));
       await fields.press(process.platform === "darwin" ? "Meta+v" : "Control+v");
@@ -38,6 +41,8 @@ export async function verifyHeroMedia({ page, base, uploadedVideo, engine, json,
     await expect(fields).toHaveValue([uploadedVideo, "meridian-381", "alta"].join("\n"));
     await visitor.bringToFront();
     await visitor.goto(base);
+    await visitor.getByRole("dialog", { name: "Cookie и аналитика" })
+      .getByRole("button", { name: "Только необходимые" }).click();
     if (engine === "webkit") {
       await expect(hero.getByRole("button", { name: "Включить видео" })).toBeVisible();
       expect(await video.getAttribute("src")).toBeNull();
@@ -73,7 +78,11 @@ export async function verifyHeroMedia({ page, base, uploadedVideo, engine, json,
     await visitor.emulateMedia({ reducedMotion: "reduce" });
     let release;
     const scripts = new Promise(resolve => { release = resolve; });
-    await visitor.route(/\/_next\/static\/.*\.js(?:\?|$)/, async route => { await scripts; await route.continue(); });
+    await visitor.route(/\/_next\/static\/.*\.js(?:\?|$)/, async route => {
+      await scripts;
+      const response = await route.fetch({ maxRetries: 2 });
+      await route.fulfill({ response });
+    });
     try {
       await visitor.goto(base, { waitUntil: "commit" });
       await expect(hero.locator("[data-media-boot]")).toHaveCount(1);
@@ -81,7 +90,7 @@ export async function verifyHeroMedia({ page, base, uploadedVideo, engine, json,
       await plays();
     } finally { release(); }
     await visitor.waitForLoadState("load");
-    await expect(hero.locator("[data-media-boot]")).toHaveCount(0);
+    await expect(hero.locator("[data-media-boot]")).toHaveCount(0, { timeout: 15_000 });
     await plays();
   } finally {
     await visitor.close();

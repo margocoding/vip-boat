@@ -6,7 +6,7 @@ import { documents, isEditorialSection } from "@/data/editorial";
 import { fleetSections } from "@/data/rental";
 import { saleCategories } from "@/data/site";
 import { vesselFilters } from "@/data/fleet-filters";
-import { blockTable, editorGroup, escape, vesselEditors, InvalidInput } from "./admin-layout";
+import { blockTable, editorGroup, editorIndex, escape, vesselEditors, InvalidInput } from "./admin-layout";
 import { ZodError } from "zod";
 import { photoKey } from "./media";
 import { photoOrder } from "./admin-photo-order";
@@ -101,7 +101,7 @@ const sections: Partial<Record<Resource, Section[]>> = {
       description,
       field("amenities", "Удобства, по одному в строке", "lines"),
       { ...field("catalogRating", "Оценка в каталоге от 1 до 5", "decimal"), range: [1, 5] },
-      select("companyReviews", "Отзывы о VIP Boat в карточке", { false: "Скрыть", true: "Показать" }),
+      select("companyReviews", "Отзывы о Rentmarine в карточке", { false: "Скрыть", true: "Показать" }),
     ),
     fullCopy,
     vesselLanguage("en"),
@@ -490,11 +490,7 @@ export function renderFields(
       ...vesselEditors(vessel, draft, invalid),
     );
   }
-  const index = formSections.length >= 4
-    ? '<div class="edit-tools"><details class="section-jump min-w-0"><summary>Разделы формы</summary><nav aria-label="Разделы формы">' +
-      formSections.map((s) => `<a href="#${s.target}">${escape(s.title)}</a>`).join("") +
-      '</nav></details><button type="submit" class="secondary">Сохранить изменения</button></div>'
-    : "";
+  const index = editorIndex(formSections);
   return index + formSections.map((s) => s.html).join("");
 }
 

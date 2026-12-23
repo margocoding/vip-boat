@@ -12,7 +12,7 @@ async function pageLanguage(): Promise<Language> {
 }
 
 export async function generateMetadata(): Promise<Metadata> {
-  return { title: `${t(await pageLanguage()).notFound.title} | Vip Boat` };
+  return { title: `${t(await pageLanguage()).notFound.title} | Rentmarine` };
 }
 
 export default async function GlobalNotFound() {

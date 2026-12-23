@@ -18,7 +18,7 @@ const ru = {
     "/arenda-parusnyh-yacht": "Парусные яхты", "/prodazha-yacht": "Продажа яхт", "/routes": "Маршруты", "/events": "Мероприятия",
   } as Record<string, string>,
   home: {
-    choose: "Выбрать судно", fleetLabel: "Флот Vip Boat", categories: "Категории", reasonsLabel: "Прогулки с Vip Boat",
+    choose: "Выбрать судно", fleetLabel: "Флот Rentmarine", categories: "Категории", reasonsLabel: "Прогулки с Rentmarine",
     featuredKicker: "Популярный выбор", featuredTitle: "Яхты по размеру",
     vesselsKicker: "Три типа судов", vesselsTitle: "Любой повод на воде", viewCatalogue: "Смотреть каталог →",
     tilesKicker: "Каталог услуг", tilesTitle: "Аренда яхт, катеров и теплоходов",
@@ -28,7 +28,7 @@ const ru = {
     occasionsTitle: ["для любого", "повода"],
     occasionsText: "Прогулка по рекам и каналам, романтический вечер вдвоём, день рождения на воде, корпоратив, свадьба, рыбалка в заливе или выход на закате — под каждый случай найдётся подходящее судно.",
     events: "Мероприятия", cruises: "Круизы", catering: "Кейтеринг", pickVessel: "Подобрать судно",
-    socialTitle: "Смотрите прогулки и суда", socialChannel: "Vip Boat ВКонтакте ↗", videos: "Видео Vip Boat", video: "Видео Vip Boat",
+    socialTitle: "Смотрите прогулки и суда", socialChannel: "Rentmarine ВКонтакте ↗", videos: "Видео Rentmarine", video: "Видео Rentmarine",
   },
   featured: {
     length: "Длина яхты", unit: "м", previous: "Предыдущая длина", next: "Следующая длина", loading: "Загружаем фото…",
@@ -36,7 +36,7 @@ const ru = {
     upTo: (count: number) => `до ${count} чел.`, from: (price: string) => `от ${price} / час`,
   },
   reviews: {
-    vessel: "Отзывы о VIP Boat", kicker: "Отзывы о нас", title: "Говорят гости", stars: "5 из 5", yandex: "Отзывы на Яндекс Картах ↗", translated: "",
+    vessel: "Отзывы о Rentmarine", kicker: "Отзывы о нас", title: "Говорят гости", stars: "5 из 5", yandex: "Отзывы на Яндекс Картах ↗", translated: "",
   },
   sale: {
     kicker: "Продажа яхт", image: "Яхта на воде", cta: "Получить подборку", sections: "Разделы продажи", positions: "позиций в продаже",
@@ -45,7 +45,7 @@ const ru = {
   },
   pages: {
     "prodazha-yacht": { title: "Продажа яхт", description: "Подбор яхты, организация осмотра и сопровождение сделки." },
-    sudovladeltsam: { title: "Судовладельцам", description: "Предложите судно для размещения в каталоге Vip Boat." },
+    sudovladeltsam: { title: "Судовладельцам", description: "Предложите судно для размещения в каталоге Rentmarine." },
   },
   owners: {
     title: "Добавить судно",
@@ -78,7 +78,7 @@ const en: Messages = {
     "/arenda-parusnyh-yacht": "Sailing yachts", "/prodazha-yacht": "Yacht sales", "/routes": "Routes", "/events": "Events",
   },
   home: {
-    choose: "Choose a vessel", fleetLabel: "Vip Boat fleet", categories: "Categories", reasonsLabel: "Cruises with Vip Boat",
+    choose: "Choose a vessel", fleetLabel: "Rentmarine fleet", categories: "Categories", reasonsLabel: "Cruises with Rentmarine",
     featuredKicker: "Popular choice", featuredTitle: "Yachts by size",
     vesselsKicker: "Three types of vessels", vesselsTitle: "Any occasion on the water", viewCatalogue: "View catalogue →",
     tilesKicker: "Our services", tilesTitle: "Yacht, motorboat and riverboat hire",
@@ -88,7 +88,7 @@ const en: Messages = {
     occasionsTitle: ["for any", "occasion"],
     occasionsText: "A cruise along the rivers and canals, a romantic evening for two, a birthday on the water, a corporate party, a wedding, fishing in the gulf or a sunset cruise: there is a suitable vessel for every occasion.",
     events: "Events", cruises: "Cruises", catering: "Catering", pickVessel: "Find a vessel",
-    socialTitle: "Watch our cruises and vessels", socialChannel: "Vip Boat on VK ↗", videos: "Vip Boat videos", video: "Vip Boat video",
+    socialTitle: "Watch our cruises and vessels", socialChannel: "Rentmarine on VK ↗", videos: "Rentmarine videos", video: "Rentmarine video",
   },
   featured: {
     length: "Yacht length", unit: "m", previous: "Previous length", next: "Next length", loading: "Loading photos…",
@@ -96,7 +96,7 @@ const en: Messages = {
     upTo: count => `up to ${count} guests`, from: price => `from ${price} / hour`,
   },
   reviews: {
-    vessel: "Reviews of VIP Boat", kicker: "Reviews", title: "What our guests say", stars: "5 out of 5", yandex: "Reviews on Yandex Maps ↗",
+    vessel: "Reviews of Rentmarine", kicker: "Reviews", title: "What our guests say", stars: "5 out of 5", yandex: "Reviews on Yandex Maps ↗",
     translated: "Reviews translated from Russian.",
   },
   sale: {
@@ -106,7 +106,7 @@ const en: Messages = {
   },
   pages: {
     "prodazha-yacht": { title: "Yacht sales", description: "Yacht selection, inspections and support throughout the purchase." },
-    sudovladeltsam: { title: "For boat owners", description: "Offer your vessel for listing in the Vip Boat catalogue." },
+    sudovladeltsam: { title: "For boat owners", description: "Offer your vessel for listing in the Rentmarine catalogue." },
   },
   owners: {
     title: "Add a vessel",
@@ -137,7 +137,7 @@ const zh: Messages = {
     "/arenda-parusnyh-yacht": "帆船", "/prodazha-yacht": "游艇销售", "/routes": "航线", "/events": "活动",
   },
   home: {
-    choose: "选择船只", fleetLabel: "Vip Boat 船队", categories: "分类", reasonsLabel: "与 Vip Boat 同游",
+    choose: "选择船只", fleetLabel: "Rentmarine 船队", categories: "分类", reasonsLabel: "与 Rentmarine 同游",
     featuredKicker: "热门之选", featuredTitle: "按尺寸选游艇",
     vesselsKicker: "三种船型", vesselsTitle: "水上的每一个场合", viewCatalogue: "查看目录 →",
     tilesKicker: "服务目录", tilesTitle: "游艇、快艇和游船租赁",
@@ -147,7 +147,7 @@ const zh: Messages = {
     occasionsTitle: ["适合每一个", "场合"],
     occasionsText: "游览河道与运河、二人浪漫夜晚、水上生日派对、公司聚会、婚礼、海湾垂钓或日落航行——每个场合都能找到合适的船只。",
     events: "活动", cruises: "游轮", catering: "餐饮", pickVessel: "帮我选船",
-    socialTitle: "观看航行与船只视频", socialChannel: "Vip Boat VK 主页 ↗", videos: "Vip Boat 视频", video: "Vip Boat 视频",
+    socialTitle: "观看航行与船只视频", socialChannel: "Rentmarine VK 主页 ↗", videos: "Rentmarine 视频", video: "Rentmarine 视频",
   },
   featured: {
     length: "游艇长度", unit: "米", previous: "上一个长度", next: "下一个长度", loading: "正在加载照片…",
@@ -155,7 +155,7 @@ const zh: Messages = {
     upTo: count => `最多 ${count} 人`, from: price => `${price} 起 / 小时`,
   },
   reviews: {
-    vessel: "VIP Boat 客户评价", kicker: "客户评价", title: "客人怎么说", stars: "5 分（满分 5 分）", yandex: "Yandex 地图上的评价 ↗",
+    vessel: "Rentmarine 客户评价", kicker: "客户评价", title: "客人怎么说", stars: "5 分（满分 5 分）", yandex: "Yandex 地图上的评价 ↗",
     translated: "评价译自俄语。",
   },
   sale: {
@@ -165,7 +165,7 @@ const zh: Messages = {
   },
   pages: {
     "prodazha-yacht": { title: "游艇销售", description: "游艇挑选、验船安排及交易全程协助。" },
-    sudovladeltsam: { title: "船东合作", description: "将您的船只加入 Vip Boat 目录。" },
+    sudovladeltsam: { title: "船东合作", description: "将您的船只加入 Rentmarine 目录。" },
   },
   owners: {
     title: "添加船只",

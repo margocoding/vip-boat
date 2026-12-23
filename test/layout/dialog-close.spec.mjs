@@ -100,7 +100,7 @@ test("the chat preserves a draft when reconnecting on a short screen", async ({ 
   await page.goto("/cruises");
   const launcher = page.getByRole("button", { name: "Чат", exact: true });
   await launcher.click();
-  const chat = page.getByRole("dialog", { name: "Чат Vip Boat" });
+  const chat = page.getByRole("dialog", { name: "Чат Rentmarine" });
   const input = chat.getByRole("textbox");
   const send = chat.getByRole("button", { name: "Отправить" });
   await expect(chat.getByRole("alert")).toBeVisible();

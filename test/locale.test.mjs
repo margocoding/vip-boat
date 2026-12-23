@@ -8,7 +8,8 @@ test("language switch keeps the page when it exists in the target language", () 
   assert.equal(languageDestination("/zh/sudovladeltsam", "zh", "ru"), "/sudovladeltsam");
   assert.equal(languageDestination("/en", "en", "ru"), "/");
   assert.equal(languageDestination("/", "ru", "zh"), "/zh");
-  assert.equal(languageDestination("/news", "ru", "en"), "/en");
+  assert.equal(languageDestination("/news", "ru", "en"), "/en/news");
+  assert.equal(languageDestination("/en/news/princess-v55", "en", "zh"), "/zh/news/princess-v55");
   assert.equal(languageDestination("/privacy-policy", "ru", "zh"), "/zh");
 });
 

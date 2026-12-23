@@ -6,7 +6,7 @@ import { createInflateRaw } from "node:zlib";
 import { Readable, Transform } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { Prisma } from "@prisma/client";
-import { literalSearch, openStore, record, withUploadGuards } from "./store.ts";
+import { boatRecordsTable, literalSearch, openStore, record, withUploadGuards } from "./store.ts";
 import { Problem } from "./problem.ts";
 import { hasMp4Video } from "./mp4.ts";
 
@@ -27,12 +27,13 @@ const orderBy: Prisma.MediaLibraryOrderByWithRelationInput[] = [
   { createdAt: { sort: "desc", nulls: "last" } }, { name: "asc" }, { url: "asc" },
 ];
 
-async function library(query: string, requested?: number) {
+async function library(query: string, requested?: number, imagesOnly = false) {
   const db = await openStore();
   const search = literalSearch(query.trim());
   const limit = 12;
-  const byName: Prisma.MediaLibraryWhereInput = search ? { searchName: { contains: search } } : {};
-  const byTitle: Prisma.MediaLibraryWhereInput = { searchText: { contains: search }, NOT: byName };
+  const mediaType = imagesOnly ? { type: { startsWith: "image/" } } : {};
+  const byName: Prisma.MediaLibraryWhereInput = { ...mediaType, ...(search ? { searchName: { contains: search } } : {}) };
+  const byTitle: Prisma.MediaLibraryWhereInput = { ...mediaType, searchText: { contains: search }, NOT: byName };
   return db.$transaction(async client => {
     const media = client.mediaLibrary;
     const named = await media.count({ where: byName });
@@ -57,9 +58,9 @@ export async function listUploads(query = "") {
   return (await library(query)).items;
 }
 
-export async function uploadPage(value: string | null, query = "") {
+export async function uploadPage(value: string | null, query = "", imagesOnly = false) {
   const requested = Number(value);
-  return library(query, Number.isSafeInteger(requested) && requested > 0 ? requested : 1);
+  return library(query, Number.isSafeInteger(requested) && requested > 0 ? requested : 1, imagesOnly);
 }
 
 export async function assetInfo(name: string) {
@@ -224,7 +225,12 @@ export async function deleteUploadedPhoto(url: string) {
     const reference = await client.mediaSource.findFirst({
       where: { content: { contains: url } }, select: { key: true },
     });
-    if (reference) throw new Problem(409, "Фотография используется на сайте. Сначала уберите её из карточки или настроек.");
+    const newsReference = !reference && (await client.$queryRaw<{ key: string }[]>`
+      SELECT key FROM ${boatRecordsTable()}
+      WHERE key LIKE 'news-articles/%' AND strpos(payload::text, ${url}) > 0
+      LIMIT 1
+    `).length > 0;
+    if (reference || newsReference) throw new Problem(409, "Фотография используется на сайте. Сначала уберите её из карточки, статьи или настроек.");
     await client.boatRecord.deleteMany({ where: { key } });
   });
   await withUploadGuards([key], async client => {

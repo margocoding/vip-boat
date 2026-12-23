@@ -112,6 +112,12 @@ test("the library paginates uploads and searches literal names", async t => {
   assert.equal(last.page, 1);
   assert.deepEqual(first.items, await listUploads(needle));
   assert.deepEqual(await uploadPage("3", "no%_match"), { total: 0, page: 1, pages: 1, limit: 12, items: [] });
+  const pdf = "f".repeat(64) + ".pdf";
+  await saveRecord("assets/" + pdf, {
+    name: needle + ".pdf", url: "/uploads/" + pdf, createdAt: new Date().toISOString(), type: "application/pdf", bytes: 42,
+  }, 0);
+  assert.equal((await uploadPage("1", needle)).total, 13);
+  assert.deepEqual(await uploadPage("1", needle, true), first);
 });
 test("a photo cannot disappear while being saved, deleted or uploaded again", async t => {
   const { directory } = await isolated(t);

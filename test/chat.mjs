@@ -73,7 +73,7 @@ export async function verifyChat({ base, password, provider, smtpMessages, resta
   const staff = await browser.newContext({ baseURL: base, httpCredentials: { username: "admin", password }, ignoreHTTPSErrors });
   const visitor = await customer.newPage(), admin = await staff.newPage();
   const clientTraffic = watchChat(visitor), adminTraffic = watchChat(admin);
-  const dialog = visitor.getByRole("dialog", { name: "Чат Vip Boat" });
+  const dialog = visitor.getByRole("dialog", { name: "Чат Rentmarine" });
   const input = dialog.getByRole("textbox", { name: "Сообщение" });
   const inbox = "/admin?section=chat";
   const setPrompt = async () => {
@@ -106,6 +106,8 @@ export async function verifyChat({ base, password, provider, smtpMessages, resta
     await setPrompt();
     await admin.goto(inbox);
     await visitor.goto("/arenda-yachty/meridian-381");
+    await visitor.getByRole("dialog", { name: "Cookie и аналитика" })
+      .getByRole("button", { name: "Только необходимые" }).click();
     await visitor.getByRole("button", { name: "Чат", exact: true }).click();
     await dialog.getByRole("checkbox").check();
     const first = "Ищем яхту на 6 чел. Какие услуги есть на Meridian 381?";
@@ -149,10 +151,15 @@ export async function verifyChat({ base, password, provider, smtpMessages, resta
     await admin.getByRole("button", { name: "Вернуть ИИ" }).click();
     await expect(admin.getByText("Диалог ведёт ИИ")).toBeVisible();
     await expect(draft).toBeVisible();
-    const selection = assertChatContext(provider, latest, prompt, 25, { path: currentPage, name: "Яхта AZIMUT 62", guests: 10 });
+    const activeVesselResponse = await customer.request.get("/api/v1/vessels/azimut-62");
+    assert.equal(activeVesselResponse.status(), 200);
+    const activeVessel = await activeVesselResponse.json();
+    const selection = assertChatContext(provider, latest, prompt, 25, {
+      path: currentPage, name: activeVessel.name, guests: activeVessel.capacity,
+    });
     const history = provider.calls.find(call => call.last === latest).messages;
     assert.ok(history.some(message => message.role === "user" && message.content === first));
-    assert.equal(selection.details[0].path, "/arenda-teplohoda/siesta");
+    assert.equal(selection.details[0].path, "/arenda-teplohoda/odissey");
     assert.equal(selection.details[0].guests, 25);
     const pending = await details();
     assert.equal(pending.source, "/arenda-yachty/meridian-381");

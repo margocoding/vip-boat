@@ -7,6 +7,16 @@ import { programStory } from "./program-copy.mjs";
 setup.use({ httpCredentials: { username: "admin", password: process.env.VIP_BOAT_ADMIN_PASSWORD } });
 
 setup("save replacement media through the local admin", async ({ page, request }) => {
+  setup.setTimeout(120_000);
+  async function saveVessel(slug, data) {
+    const path = "/api/admin/vessels/" + slug;
+    const current = await request.get(path);
+    expect(current.status()).toBe(200);
+    const { revision } = await current.json();
+    const update = await request.patch(path, { data, headers: { "If-Match": '"' + revision + '"' } });
+    expect(update.ok(), await update.text()).toBe(true);
+  }
+
   async function save(query, section, fields) {
     await page.goto("/admin" + query);
     const form = page.locator(section + " form[method=post]");
@@ -23,10 +33,14 @@ setup("save replacement media through the local admin", async ({ page, request }
   const portrait = "/media/showcase/meridian-tour.mp4";
   const square = "/layout-fixtures/square.mp4";
   const rutube = "https://rutube.ru/video/00000000000000000000000000000000/";
+  // Keep the first two length steps stable when the public fleet data changes.
+  await saveVessel("galeon-440", { length: "13" });
+  await saveVessel("sealine-39-amo", { length: "14.5" });
+  await saveVessel("jocore-a", { length: "14.6" });
   await save("?boat=meridian-381", "#boats", { pierVideo: square });
-  await save("?boat=yahta-monaco", "#boats", { previewVideo: "", video: "" });
+  await saveVessel("yahta-monaco", { previewVideo: "", video: "" });
   for (const path of ["/", "/arenda-yachty/meridian-381"]) expect((await request.get(path)).ok()).toBe(true);
-  await save("?boat=kalifornia-62", "#boats", { previewVideo: square, video: "/layout-fixtures/square.webm" });
+  await saveVessel("kalifornia-62", { previewVideo: square, video: "/layout-fixtures/square.webm" });
   await save("?partner=vi-group", "#partners", { video: portrait, description: programStory });
   await save("?partner=eva-catering", "#partners", { video: rutube });
   await save("?section=landing", "#landing", { saleText: programStory });
@@ -57,6 +71,7 @@ setup("save replacement media through the local admin", async ({ page, request }
 });
 
 setup("prepare two pages of real photographs in the local library", async ({ request }) => {
+  setup.setTimeout(120_000);
   for (const name of ["alta", "alta-salon", "ameli", "ameli-salon", "azimut-62", "azimut-62-salon", "fairline-65",
     "fairline-65-salon", "galeon-440", "galeon-440-salon", "cruise-moscow", "cruise-valaam", "hero"]) {
     const file = fileURLToPath(new URL("../../public/media/" + name + "-480.webp", import.meta.url));

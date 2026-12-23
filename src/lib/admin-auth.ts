@@ -83,7 +83,7 @@ export async function changePassword(currentPassword: string, next: string, conf
 
 export async function authenticateAdmin(request: Request, allowInitial = false) {
   const challenge = () => Response.json({ error: "Требуется вход." }, {
-    status: 401, headers: { ...privateHeaders, "WWW-Authenticate": 'Basic realm="Vip Boat", charset="UTF-8"' },
+    status: 401, headers: { ...privateHeaders, "WWW-Authenticate": 'Basic realm="Rentmarine", charset="UTF-8"' },
   });
   const auth = request.headers.get("authorization") ?? "";
   if (auth.length > 4096 || !auth.startsWith("Basic ")) return challenge();

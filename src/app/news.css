@@ -1,0 +1,53 @@
+@theme {
+  --color-news-tint: color-mix(in srgb, var(--accent) 6%, var(--paper));
+  --animate-news-scroll: news-scroll 56s linear infinite;
+
+  @keyframes news-scroll {
+    to { transform: translateX(-50%); }
+  }
+}
+
+@utility news-heading {
+  @apply font-display text-[clamp(34px,5.2vw,66px)] leading-[1.07] font-normal tracking-[-.035em] wrap-anywhere;
+}
+
+@utility news-columns {
+  @apply mt-8.5 grid grid-cols-[minmax(0,1fr)_minmax(190px,255px)] gap-[clamp(24px,4vw,54px)] max-[820px]:grid-cols-1;
+}
+
+/* Article markup comes from storage and has no presentation classes. */
+@utility news-prose {
+  @apply mx-auto w-full max-w-[760px] min-w-0 text-[clamp(16px,1.6vw,19px)] leading-[1.65] font-normal wrap-anywhere;
+
+  & :is(h2,h3,h4) {
+    @apply mt-[1.05em] mb-[.45em] scroll-mt-[calc(var(--header-h)+20px)] font-[Georgia,serif] leading-[1.18] font-bold;
+  }
+  & h2 { @apply text-[1.85em]; }
+  & h3 { @apply text-[1.5em]; }
+  & h4 { @apply text-[1.18em]; }
+
+  & :is(p,blockquote,figure,details) { @apply mb-[.85em]; }
+  & :is(ul,ol) { @apply mb-[1em] ps-[1.3em]; }
+  & ul { @apply list-disc; }
+  & ol { @apply list-decimal; }
+
+  & blockquote { @apply border-s-[3px] border-brand-hover bg-news-tint px-[1em] py-[.8em]; }
+  & blockquote > :last-child { @apply m-0; }
+  & a { @apply text-brand-hover underline; }
+
+  & figure { @apply mx-auto max-w-full; }
+  & img { @apply mx-auto my-2 block h-auto max-w-full; }
+  & table { @apply my-[1em] block max-w-full border-collapse overflow-x-auto text-[.9em]; }
+  & :is(td,th) { @apply min-w-[90px] border border-rule px-[.7em] py-[.5em]; }
+  & :is(td,th) p { @apply m-0; }
+  & th { @apply bg-news-tint text-start; }
+  & pre { @apply bg-news-tint p-[1em] whitespace-pre-wrap; }
+  & :is(iframe,video) { @apply my-4 aspect-video w-full bg-news-tint; }
+
+  & [data-news-block] { @apply my-6; }
+  & [data-news-block] > ul { @apply grid list-none gap-4 ps-0 sm:grid-cols-2; }
+  & [data-news-block] > ul > li { @apply min-w-0 border border-rule bg-news-tint p-3.5 text-base; }
+  & [data-news-block] img { @apply mt-0 mb-3 aspect-16/9 w-full object-contain; }
+  & [data-news-block] li > :last-child { @apply mb-0; }
+  & [data-news-block="piers"] iframe { @apply min-h-[220px]; }
+}

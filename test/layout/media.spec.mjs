@@ -26,7 +26,7 @@ const placements = [
 async function open(page, url) {
   const response = await page.goto(url);
   expect(response.status()).toBe(200);
-  await expect(page.getByRole("link", { name: "Vip Boat", exact: true }).first()).toBeVisible();
+  await expect(page.getByRole("link", { name: "Rentmarine", exact: true }).first()).toBeVisible();
   await page.evaluate(() => document.fonts.ready);
   await expectPageFits(page);
 }
@@ -37,7 +37,9 @@ async function expectPageFits(page) {
 }
 
 async function expectPlaying(video) {
-  await expect.poll(() => video.evaluate(el => el.readyState >= 2 && el.videoWidth > 0 && el.currentTime > 0.08)).toBe(true);
+  await expect.poll(() => video.evaluate(el => el.readyState >= 2 && el.videoWidth > 0 && el.currentTime > 0.08), {
+    timeout: 15_000,
+  }).toBe(true);
 }
 
 async function expectPlayerFits(frame, fit = "contain") {

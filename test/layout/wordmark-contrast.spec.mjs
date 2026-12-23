@@ -6,7 +6,7 @@ test.use({ deviceScaleFactor: 2 });
 test("the home header keeps the page visible around the white logo plate", async ({ page }) => {
   await page.goto("/");
   const header = page.getByRole("banner");
-  const logo = header.getByRole("link", { name: "Vip Boat", exact: true });
+  const logo = header.getByRole("link", { name: "Rentmarine", exact: true });
   const featured = page.locator(".featured");
   await expect(logo).toHaveAttribute("data-cutout-ready", "");
   await expect(header).toHaveCSS("color", "rgb(255, 255, 255)");
@@ -100,7 +100,7 @@ for (const scene of ["catalog", "footer"]) test("the " + scene + " keeps the wor
       if (window.holdWordmarkScroll) event.stopImmediatePropagation();
     }, { capture: true, passive: true });
   });
-  await page.goto(scene === "footer" ? "/arenda-yachty/azimut-62" : "/arenda-yachty", { waitUntil: "networkidle" });
+  await page.goto(scene === "footer" ? "/arenda-yachty/azimut-62" : "/arenda-yachty", { waitUntil: "domcontentloaded" });
   const logo = page.locator(".header-logo");
   await expect(logo).toHaveAttribute("data-cutout-ready", "");
   const plate = await logo.boundingBox();
@@ -168,8 +168,8 @@ for (const scene of ["catalog", "footer"]) test("the " + scene + " keeps the wor
 });
 
 test("the Azimut wordmark keeps its white plate and shows the original photo colours across the footer boundary", async ({ page }) => {
-  await page.goto("/arenda-yachty/azimut-62", { waitUntil: "networkidle" });
-  const logo = page.getByRole("banner").getByRole("link", { name: "Vip Boat", exact: true });
+  await page.goto("/arenda-yachty/azimut-62", { waitUntil: "domcontentloaded" });
+  const logo = page.getByRole("banner").getByRole("link", { name: "Rentmarine", exact: true });
   await expect(logo).toHaveAttribute("data-cutout-ready", "");
   const colours = [0x1689b2, 0xee6b2a];
   const photo = await sharp(Buffer.from([0x16, 0x89, 0xb2, 0xee, 0x6b, 0x2a]), { raw: { width: 2, height: 1, channels: 3 } }).png().toBuffer();
@@ -214,8 +214,8 @@ test("the logo inverts only overlapping type and dark UI, including where both c
     const supports = CSS.supports.bind(CSS);
     CSS.supports = (...args) => !args.some(arg => arg.includes("rgb(from")) && supports(...args);
   });
-  await page.goto("/", { waitUntil: "networkidle" });
-  const logo = page.getByRole("banner").getByRole("link", { name: "Vip Boat", exact: true });
+  await page.goto("/", { waitUntil: "domcontentloaded" });
+  const logo = page.getByRole("banner").getByRole("link", { name: "Rentmarine", exact: true });
   await expect(logo).toHaveAttribute("data-cutout-ready", "");
   const solid = 0x142830;
   const photo = await sharp({ create: { width: 4, height: 4, channels: 3, background: "#142830" } }).png().toBuffer();

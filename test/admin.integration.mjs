@@ -9,6 +9,8 @@ import { verifyInitialPassword, verifyPasswordRotation } from "./admin-password.
 import { verifyChat } from "./chat.mjs";
 import { mockGigaChat } from "./fixtures/mock-gigachat.mjs";
 import { verifyFleetAndPhotoControls } from "./fleet-admin.mjs";
+import { verifyNewsAdmin } from "./news-admin.mjs";
+import { verifyApiScenarios } from "./api-scenarios.mjs";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
 import { cp, mkdir, mkdtemp, readFile, rm } from "node:fs/promises";
@@ -165,6 +167,7 @@ try {
   ] });
   await start();
   await verifyInitialPassword({base, data, password, database});
+  await verifyApiScenarios({ base, password, call, json, version });
   for (const path of ["/admin", "/api/admin/vessels", "/api/admin/enquiries", "/api/admin/uploads"]) {
     assert.equal((await fetch(base + path)).status, 401, path);
   }
@@ -215,9 +218,9 @@ try {
   boat = await json(fleet + "/demo-boat", "PATCH", { published: true }, version(boat.revision));
   assert.ok((await (await call("/arenda-catera/demo-boat")).text()).includes(fields.name));
   assert.ok((await (await call("/sitemap.xml")).text()).includes("/arenda-catera/demo-boat"));
-  await database.db.boatRecord.create({ data: { key: "settings/pricing", payload: { peak: 1.75, decor: 9123 }, revision: 1 } });
+  await database.db.boatRecord.create({ data: { key: "settings/pricing", payload: { decor: 9123 }, revision: 1 } });
   const v = await json("/api/admin/pricing");
-  assert.equal(v.peak,1.75);
+  assert.equal(typeof v.technicalTimePercent, "number");
   assert.equal(v.extras.find(s=>s.id==="decor").price,9123);
   assert.equal((await json("/api/admin/pricing/arenda-catera")).decor,9123);
   await json("/api/admin/pricing", "PATCH", { decor: 12345 }, version(v.revision));
@@ -359,6 +362,7 @@ try {
     const browser = await engine.launch();
     try {
       const context = await browser.newContext({
+        locale: "ru-RU",
         httpCredentials: { username: "admin", password },
         viewport: { width, height: 900 },
       });
@@ -434,9 +438,11 @@ try {
       const actual = await (await call("/arenda-yachty/meridian-381")).text();
       assert.ok(actual.includes(nextTour) && actual.includes(uploadedVideo));
       assert.ok(actual.includes(legacy.seo.title));
-      const visitor = await browser.newPage({ viewport: { width, height: 900 }, reducedMotion: "reduce" });
+      const visitor = await browser.newPage({ viewport: { width, height: 900 }, locale: "ru-RU", reducedMotion: "reduce" });
       try {
         await visitor.goto(base + "/arenda-yachty/meridian-381");
+        await visitor.getByRole("dialog", { name: "Cookie и аналитика" })
+          .getByRole("button", { name: "Только необходимые" }).click();
         const overview = visitor.locator(".vessel-video__player");
         await overview.getByRole("button", { name: "Смотреть видео" }).click();
         await visitor.waitForFunction(() => {
@@ -557,6 +563,8 @@ try {
     await Promise.all([ownerPage.waitForURL(/spasibo/), owner.locator("button[type=submit]").press("Enter")]);
     const ownerLead = (await json("/api/admin/enquiries?q=owner%40example.invalid")).items[0];
     assert.equal(ownerLead.boat.pier, "Причал");
+    await verifyNewsAdmin({ browser, base, password });
+    console.log("OK · browser news editor, images, tables, draft, publish, moderation, scheduling and deletion");
   } finally {
     await browser.close();
   }
