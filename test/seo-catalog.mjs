@@ -33,14 +33,16 @@ export async function verifySeoCatalog({ base, password, call, json, version }) 
     }
     const before = await read(path);
     assert.equal(before.heading, source.name);
-    const rental = before.schema["@graph"].find(node => node["@type"] === "Service");
+    const rental = before.schema["@graph"].find(node => node["@type"]?.includes("Service"));
     assert.equal(rental.offers.price, source.price);
     assert.equal(rental.url, base + path);
     const en = await read("/en" + path);
     const zh = await read("/zh" + path);
     for (const [prefix, localized] of [["/en", en], ["/zh", zh]]) {
       assert.ok(localized.heading && localized.title);
-      assert.ok(localized.description.includes(String(source.capacity)));
+      const translation = source[prefix.slice(1)]?.description;
+      if (translation) assert.equal(localized.description, translation);
+      else assert.ok(localized.description.includes(String(source.capacity)));
       const peer = await read(prefix + "/arenda-teplohoda/ameli");
       assert.notEqual(peer.description, localized.description);
       const partner = await read(prefix + "/catering/partners/vi-group");
@@ -50,7 +52,7 @@ export async function verifySeoCatalog({ base, password, call, json, version }) 
     await admin.getByLabel("Название или адрес").fill(source.slug);
     await admin.getByLabel("Язык").selectOption("ru");
     await admin.getByRole("button", { name: "Найти" }).click();
-    await admin.locator(".seo-list a").click();
+    await admin.locator(".seo-list a").filter({ hasText: source.name }).click();
     const custom = { "@type": "Service", name: source.name, description: "Группа < 12 гостей" };
     const customTitle = "Альта в Петербурге";
     const customDescription = "Аренда теплохода Альта с капитаном";
@@ -101,7 +103,7 @@ export async function verifySeoCatalog({ base, password, call, json, version }) 
     const renamed = await read(path);
     assert.equal(renamed.title, updated.name);
     assert.equal(renamed.description, updated.description);
-    const updatedSchema = renamed.schema["@graph"].find(node => node["@type"] === "Service");
+    const updatedSchema = renamed.schema["@graph"].find(node => node["@type"]?.includes("Service"));
     assert.equal(updatedSchema.offers.price, updated.price);
     const archived = await json(vesselApi, "PATCH", { name: vessel.name, description: vessel.description, published: false }, version(updated.revision));
     assert.equal((await call(path)).status, 404);

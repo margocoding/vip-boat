@@ -19,6 +19,14 @@ export async function verifyNewsAdmin({ browser, base, password }) {
   const visitor = await browser.newContext({ baseURL: base });
   try {
     const admin = await context.newPage();
+    const editorErrors = [];
+    admin.on("pageerror", error => editorErrors.push(error.message));
+    admin.on("requestfailed", request => {
+      if (request.url().includes("admin-news-editor.js")) editorErrors.push(request.failure()?.errorText || "Request failed");
+    });
+    admin.on("response", response => {
+      if (response.url().includes("admin-news-editor.js") && !response.ok()) editorErrors.push("Editor HTTP " + response.status());
+    });
     const article = await visitor.newPage();
     await admin.goto("/admin?section=news");
     await admin.getByRole("link", { name: "Новая статья", exact: true }).click();
@@ -28,7 +36,8 @@ export async function verifyNewsAdmin({ browser, base, password }) {
     await form.getByLabel("Яхты", { exact: true }).check();
     await form.getByLabel("Краткое описание", { exact: true }).fill(description);
     const editor = form.locator(".tiptap");
-    await editor.fill("Описание маршрута");
+    try { await editor.fill("Описание маршрута"); }
+    catch (error) { throw new Error("Редактор статьи не загрузился. " + editorErrors.join("; "), { cause: error }); }
     const selectionToolbar = admin.getByRole("toolbar", { name: "Форматирование выделения" });
     const firstParagraph = editor.locator("p").first();
     await firstParagraph.scrollIntoViewIfNeeded();
@@ -85,12 +94,24 @@ export async function verifyNewsAdmin({ browser, base, password }) {
     const upload = media.locator("form[data-upload]");
     await upload.locator('input[type="file"]').setInputFiles(image);
     await expect(upload.getByRole("img", { name: "Предпросмотр выбранного изображения" })).toBeVisible();
+    let releaseLibrary;
+    let holdLibrary = true;
+    let libraryPending = false;
+    const libraryGate = new Promise(resolve => { releaseLibrary = resolve; });
+    await admin.route(/\/admin\?/, async route => {
+      if (holdLibrary && route.request().headers()["x-asset-page"]) {
+        libraryPending = true;
+        await libraryGate;
+      }
+      await route.continue();
+    });
     const [uploadResponse] = await Promise.all([
       admin.waitForResponse(response => response.url().endsWith("/api/admin/uploads") && response.request().method() === "POST"),
       upload.getByRole("button", { name: "Загрузить файл" }).click(),
     ]);
     assert.equal(uploadResponse.status(), 201);
     await expect(upload.locator("[data-upload-status]")).toHaveText("Файл загружен.");
+    await expect.poll(() => libraryPending).toBe(true);
     await upload.getByRole("button", { name: "Выбрать фото" }).click();
     await expect(form.locator("input[name=image]")).toHaveValue(/^\/uploads\/[\da-f]{64}\.png$/);
     await expect(form.getByRole("img", { name: "Предпросмотр обложки" })).toBeVisible();
@@ -101,6 +122,11 @@ export async function verifyNewsAdmin({ browser, base, password }) {
     await media.getByLabel("Описание изображения").fill("Фото маршрута");
     const search = media.locator("[data-asset-search]");
     await search.getByRole("searchbox").fill(image.name);
+    const oldSearch = await search.getByRole("searchbox").elementHandle();
+    holdLibrary = false;
+    releaseLibrary();
+    await expect.poll(() => oldSearch.evaluate(element => element.isConnected)).toBe(false);
+    await expect(search.getByRole("searchbox")).toHaveValue(image.name);
     await search.getByRole("button", { name: "Найти" }).click();
     await expect(media.locator("[data-asset-list]")).toHaveAttribute("data-query", image.name);
     await media.locator(".asset-list").getByRole("button", { name: "Выбрать фото" }).click();
@@ -184,14 +210,14 @@ export async function verifyNewsAdmin({ browser, base, password }) {
       await expect(article.locator("h1")).toHaveText(headline);
       await expect(article.locator("main article img").first()).toHaveAttribute("src", coverUrl);
       await expect(article.locator('head link[rel="alternate"][hreflang="ru"]')).toHaveCount(1);
-      const feed = await visitor.request.get("/" + language + "/news/rss.xml");
+      const feed = await visitor.request.get("/" + language + "/news/rss.xml", { maxRetries: 3 });
       assert.equal(feed.status(), 200);
       assert.ok((await feed.text()).includes(localizedPath));
     }
 
     await admin.getByRole("navigation", { name: "Язык статьи" }).getByRole("link", { name: "Русский" }).click();
     await expect(form.getByLabel("Заголовок", { exact: true })).toHaveValue(title + " обновлена");
-    const sitemap = await (await visitor.request.get("/sitemap.xml")).text();
+    const sitemap = await (await visitor.request.get("/sitemap.xml", { maxRetries: 3 })).text();
     assert.ok(sitemap.includes("/en" + articlePath) && sitemap.includes("/zh" + articlePath));
 
     await form.locator("input[name=publishedAt]").fill("2099-01-01T12:00");

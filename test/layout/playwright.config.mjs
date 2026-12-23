@@ -1,4 +1,5 @@
 import { defineConfig, devices } from "@playwright/test";
+import { cookieChoiceKey, cookieChoiceVersion } from "../../src/lib/cookie-choice.ts";
 
 const port = process.env.VIP_BOAT_AUDIT_PORT || "4395";
 const baseURL = `http://127.0.0.1:${port}`;
@@ -16,7 +17,17 @@ export default defineConfig({
   testDir: ".",
   outputDir: "../../test-results",
   workers: 2,
-  use: { baseURL, contextOptions: { reducedMotion: "reduce" }, screenshot: "only-on-failure", trace: "retain-on-failure" },
+  use: {
+    baseURL, locale: "ru-RU", contextOptions: { reducedMotion: "reduce" },
+    storageState: {
+      cookies: [],
+      origins: [{ origin: baseURL, localStorage: [{
+        name: cookieChoiceKey,
+        value: JSON.stringify({ necessary: true, analytics: false, savedAt: new Date().toISOString(), version: cookieChoiceVersion }),
+      }] }],
+    },
+    screenshot: "only-on-failure", trace: "retain-on-failure",
+  },
   webServer: {
     command: "node server.js",
     cwd: process.env.VIP_BOAT_LAYOUT_DIR,

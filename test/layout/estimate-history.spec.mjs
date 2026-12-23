@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { selectRentalDate } from "../fixtures/rental-calendar.mjs";
 
 const catalog = "/arenda-yachty";
 const vessel = catalog + "/kalifornia-62";
@@ -10,25 +11,24 @@ test.describe("Rental dates in St Petersburg", () => {
     await page.clock.setFixedTime(new Date("2031-02-14T20:55:00Z"));
     await page.goto(vessel + "#estimate");
     const drawer = page.locator("#estimate-drawer[open]");
-    const date = drawer.locator('input[name="date"]');
+    const date = drawer.locator(".estimate__date-control");
+    const calendar = drawer.getByRole("dialog", { name: "Выберите дату" });
     const next = drawer.getByRole("button", { name: "Продолжить к заявке" });
     const enquiry = page.locator("dialog.enquire-dialog[open]");
 
-    await expect(date).toHaveAttribute("min", "2031-02-14");
-    await date.fill("2031-02-13");
-    await expect(date).toHaveAttribute("aria-invalid", "true");
-    await expect(next).toBeDisabled();
-    await date.fill("2031-02-14");
+    await date.click();
+    await expect(calendar.getByRole("button", { name: "13", exact: true })).toBeDisabled();
+    await calendar.getByRole("button", { name: "14", exact: true }).click();
     await expect(next).toBeEnabled();
 
     await page.clock.setFixedTime(new Date("2031-02-14T21:01:00Z"));
     await next.click();
-    await expect(date).toHaveAttribute("min", "2031-02-15");
+    await expect(date).toHaveAttribute("aria-invalid", "true");
     await expect(drawer.getByRole("status").filter({ hasText: "Дата рейса уже прошла" })).toBeVisible();
     await expect(next).toBeDisabled();
     await expect(enquiry).toHaveCount(0);
 
-    await date.fill("2031-02-15");
+    await selectRentalDate(drawer, "2031-02-15");
     await next.click();
     await expect(enquiry.locator("time")).toHaveAttribute("datetime", /^2031-02-15/);
   });

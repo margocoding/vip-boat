@@ -1,4 +1,5 @@
 import { rentalYear } from "./fixtures/rental-dates.mjs";
+import { assertRentalDate, selectRentalDate } from "./fixtures/rental-calendar.mjs";
 import assert from "node:assert/strict";
 import { chromium, webkit } from "@playwright/test";
 
@@ -114,12 +115,12 @@ export async function verifyCalculatorProfiles({ base, password, call, json, ver
     const calc = customer.locator("#estimate-drawer");
     const hours = calc.getByLabel("Часов", { exact: true });
     assert.equal(await hours.inputValue(), "3");
-    assert.equal(await calc.locator("[name=date]").inputValue(), `${rentalYear}-01-01`);
+    await assertRentalDate(calc, `${rentalYear}-01-01`);
     assert.equal(await calc.getByLabel("Начало", { exact: true }).inputValue(), "0");
     assert.doesNotMatch(await calc.locator(".estimate__header p").innerText(), /демонстрац|тестов|прототип/i);
     assert.deepEqual(await hours.locator("option").allTextContents(), ["3", "4", "5", "6"]);
     assert.equal(await calc.locator("[name=catering]").count(), 0);
-    await calc.locator("[name=date]").fill(selection.date);
+    await selectRentalDate(calc, selection.date);
     await calc.getByLabel("Начало", { exact: true }).selectOption("12");
     await calc.getByLabel("Гостей", { exact: true }).selectOption("4");
     for (const id of ids) await calc.locator('input[value="' + id + '"]').check();
@@ -193,15 +194,15 @@ export async function verifyCalculatorProfiles({ base, password, call, json, ver
         httpCredentials: { username: "admin", password },
       });
       await mobile.clock.setFixedTime(new Date(`${rentalYear}-01-01T18:35:00Z`));
-      await mobile.goto(base + "/en/arenda-catera/demo-boat#estimate");
+      await mobile.goto(base + "/en/arenda-catera/demo-boat#estimate", { waitUntil: "domcontentloaded" });
       const mobileCalc = mobile.locator("#estimate-drawer");
       await mobileCalc.getByRole("checkbox", { name: /Onboard instructor/ }).waitFor();
-      assert.equal(await mobileCalc.locator("[name=date]").inputValue(), `${rentalYear}-01-01`);
+      await assertRentalDate(mobileCalc, `${rentalYear}-01-01`);
       assert.equal(await mobileCalc.getByLabel("Departure", { exact: true }).inputValue(), "22");
       assert.doesNotMatch(await mobileCalc.locator(".estimate__header p").innerText(), /\b(demo|test|sample)\b/i);
       assert.equal(await mobileCalc.getByRole("checkbox", { name: /Photographer/ }).count(), 0);
       assert.ok(await mobileCalc.evaluate((el) => el.scrollWidth <= el.clientWidth + 1));
-      const sailingPage = await mobile.goto(base + "/zh/arenda-parusnyh-yacht/pauline#estimate");
+      const sailingPage = await mobile.goto(base + "/zh/arenda-parusnyh-yacht/pauline#estimate", { waitUntil: "domcontentloaded" });
       assert.equal(sailingPage.status(), 200);
       const sailCalc = mobile.locator("#estimate-drawer[open]");
       await sailCalc.getByRole("radio", { name: /宴会/ }).waitFor();
@@ -211,7 +212,8 @@ export async function verifyCalculatorProfiles({ base, password, call, json, ver
         ["none", "banquet"],
       );
       assert.ok((await sailCalc.locator('label:has([value="banquet"])').textContent()).includes("宴会"));
-      assert.equal(await sailCalc.getByRole("checkbox").count(), 0);
+      assert.equal(await sailCalc.getByRole("checkbox", { name: /技术时间/ }).count(), 1);
+      assert.equal(await sailCalc.getByRole("checkbox").count(), 1);
       await mobile.goto(base + "/admin?section=pricing&id=" + scope);
       assert.ok(await mobile.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
       await mobile.getByRole("button", { name: "Вернуть общие настройки" }).click();

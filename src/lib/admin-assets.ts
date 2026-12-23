@@ -19,7 +19,14 @@ async function loadAssetPage(href, navigation) {
     if (!next) throw Error();
     if (request.signal.aborted || !library.isConnected) return;
     next.querySelectorAll("[data-copy-link], [data-delete-photo]").forEach(button => { button.hidden = false; });
+    const search = library.querySelector('input[name="assetQuery"]');
+    const nextSearch = next.querySelector('input[name="assetQuery"]');
+    const restoreSearchFocus = search && document.activeElement === search;
+    if (search && nextSearch && (!navigation || navigation === "upload")) {
+      nextSearch.value = search.value;
+    }
     library.replaceWith(next);
+    if (restoreSearchFocus && (!navigation || navigation === "upload")) nextSearch?.focus({ preventScroll: true });
     if (!picker && navigation === "push") history.pushState(history.state, "", href);
     if (!picker && navigation === "upload" && new URL(location.href).searchParams.has("assetPage")) history.replaceState(history.state, "", href);
     if (!picker && navigation === "delete") history.replaceState(history.state, "", next.dataset.currentPage);
