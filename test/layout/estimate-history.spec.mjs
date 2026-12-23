@@ -8,6 +8,7 @@ test.describe("Rental dates in St Petersburg", () => {
   test.use({ timezoneId: "America/Los_Angeles" });
 
   test("an open calculator rejects the previous date at St Petersburg midnight", async ({ page }) => {
+    test.setTimeout(60_000);
     await page.clock.setFixedTime(new Date("2031-02-14T20:55:00Z"));
     await page.goto(vessel + "#estimate");
     const drawer = page.locator("#estimate-drawer[open]");

@@ -76,15 +76,7 @@ export function attachEditorPopups(editor: Editor, surface: HTMLElement, selecti
   function openContextMenu(point: Point) {
     dismiss();
     position(contextMenu, point);
-    const firstItem = contextMenu.querySelector<HTMLButtonElement>("button:not([disabled]):not([hidden])");
-    firstItem?.focus({ preventScroll: true });
-    // Tiptap may restore editor focus on the next animation frame after formatting.
-    // Keep keyboard focus in the menu if that pending restoration runs.
-    requestAnimationFrame(() => {
-      if (!contextMenu.hidden && (editorDOM.contains(document.activeElement) || document.activeElement === document.body)) {
-        firstItem?.focus({ preventScroll: true });
-      }
-    });
+    contextMenu.querySelector<HTMLButtonElement>("button:not([disabled]):not([hidden])")?.focus({ preventScroll: true });
   }
 
   function owns(target: EventTarget | null) {

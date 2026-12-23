@@ -193,6 +193,7 @@ if (form && input && host && picker) {
   function menuItem(target: HTMLElement, label: string, run: () => void, checkable = false) {
     const item = button(target, label, () => {
       dismissPopups();
+      editor.view.focus();
       run();
     });
     item.setAttribute("role", checkable ? "menuitemcheckbox" : "menuitem");

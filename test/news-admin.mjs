@@ -28,6 +28,7 @@ export async function verifyNewsAdmin({ browser, base, password }) {
       if (response.url().includes("admin-news-editor.js") && !response.ok()) editorErrors.push("Editor HTTP " + response.status());
     });
     const article = await visitor.newPage();
+    await admin.bringToFront();
     await admin.goto("/admin?section=news");
     await admin.getByRole("link", { name: "Новая статья", exact: true }).click();
     const form = admin.locator("form[data-news-editor]");
@@ -69,7 +70,8 @@ export async function verifyNewsAdmin({ browser, base, password }) {
     await expect(actions).toBeVisible();
     await actions.getByRole("menuitem", { name: "Заголовок H3" }).click();
     await expect(editor.locator("h3")).toHaveText("Описание маршрута");
-    await editor.press("Shift+F10");
+    await expect(editor).toBeFocused();
+    await admin.keyboard.press("Shift+F10");
     await expect(actions).toBeVisible();
     await expect(actions.getByRole("menuitemcheckbox", { name: "Жирный" })).toBeFocused();
     await admin.keyboard.press("ArrowDown");

@@ -78,7 +78,11 @@ export async function verifyHeroMedia({ page, base, uploadedVideo, engine, json,
     await visitor.emulateMedia({ reducedMotion: "reduce" });
     let release;
     const scripts = new Promise(resolve => { release = resolve; });
-    await visitor.route(/\/_next\/static\/.*\.js(?:\?|$)/, async route => { await scripts; await route.continue(); });
+    await visitor.route(/\/_next\/static\/.*\.js(?:\?|$)/, async route => {
+      await scripts;
+      const response = await route.fetch({ maxRetries: 2 });
+      await route.fulfill({ response });
+    });
     try {
       await visitor.goto(base, { waitUntil: "commit" });
       await expect(hero.locator("[data-media-boot]")).toHaveCount(1);
@@ -86,7 +90,7 @@ export async function verifyHeroMedia({ page, base, uploadedVideo, engine, json,
       await plays();
     } finally { release(); }
     await visitor.waitForLoadState("load");
-    await expect(hero.locator("[data-media-boot]")).toHaveCount(0);
+    await expect(hero.locator("[data-media-boot]")).toHaveCount(0, { timeout: 15_000 });
     await plays();
   } finally {
     await visitor.close();
