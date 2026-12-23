@@ -41,6 +41,8 @@ export async function verifyHeroMedia({ page, base, uploadedVideo, engine, json,
     await expect(fields).toHaveValue([uploadedVideo, "meridian-381", "alta"].join("\n"));
     await visitor.bringToFront();
     await visitor.goto(base);
+    await visitor.getByRole("dialog", { name: "Cookie и аналитика" })
+      .getByRole("button", { name: "Только необходимые" }).click();
     if (engine === "webkit") {
       await expect(hero.getByRole("button", { name: "Включить видео" })).toBeVisible();
       expect(await video.getAttribute("src")).toBeNull();
