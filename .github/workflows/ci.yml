@@ -60,12 +60,14 @@ jobs:
         run: npm run build
 
       - name: Install layout audit browsers
+        id: layout-browsers
         run: npx playwright install --with-deps chromium webkit
 
       - name: Test admin, password rotation and API
         run: npm run test:admin
 
       - name: Audit layout in Chromium and WebKit
+        if: ${{ !cancelled() && steps.layout-browsers.conclusion == 'success' }}
         run: npm run audit:layout
 
       - name: Upload layout failure screenshots and traces

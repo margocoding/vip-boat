@@ -106,6 +106,8 @@ export async function verifyChat({ base, password, provider, smtpMessages, resta
     await setPrompt();
     await admin.goto(inbox);
     await visitor.goto("/arenda-yachty/meridian-381");
+    await visitor.getByRole("dialog", { name: "Cookie и аналитика" })
+      .getByRole("button", { name: "Только необходимые" }).click();
     await visitor.getByRole("button", { name: "Чат", exact: true }).click();
     await dialog.getByRole("checkbox").check();
     const first = "Ищем яхту на 6 чел. Какие услуги есть на Meridian 381?";

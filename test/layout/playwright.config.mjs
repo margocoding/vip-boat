@@ -35,6 +35,7 @@ export default defineConfig({
     cwd: process.env.VIP_BOAT_LAYOUT_DIR,
     env: { HOSTNAME: "127.0.0.1", PORT: port },
     url: baseURL + "/robots.txt",
+    timeout: 120_000,
     reuseExistingServer: false,
   },
   projects: [

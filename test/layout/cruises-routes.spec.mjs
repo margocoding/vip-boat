@@ -261,7 +261,7 @@ test.describe("media library", () => {
     await upload.getByRole("button", { name: "Загрузить файл" }).click();
     await expect(upload.locator("[data-upload-status]")).toContainText("уже есть в медиатеке");
     const picker = upload.locator('input[type="file"]');
-    const link = upload.locator("[data-address]");
+    const link = upload.locator('[data-address="web"]');
     await expect(link).toBeVisible();
     await picker.setInputFiles(fileURLToPath(new URL("../../public/media/cruise-moscow-480.webp", import.meta.url)));
     await expect(link).toBeHidden();
