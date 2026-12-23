@@ -17,8 +17,11 @@ export async function verifyHeroMedia({ page, base, uploadedVideo, engine, json,
     await fields.fill("hero\nmeridian-381\nalta");
     if (engine === "chromium") {
       await page.context().grantPermissions(["clipboard-read", "clipboard-write"], { origin: base });
-      await page.locator("[data-address] [data-copy-link]").click();
-      await expect(page.locator("[data-address] [role=status]")).toHaveText("Ссылка скопирована.");
+      const library = page.locator("details.assets").filter({ has: page.locator("[data-asset-list]") });
+      if (!(await library.evaluate(element => element.open))) await library.locator("summary").first().click();
+      const link = library.locator(".file-link").filter({ has: page.locator("input[value=" + JSON.stringify(uploadedVideo) + "]") });
+      await link.getByRole("button", { name: "Копировать ссылку" }).click();
+      await expect(link.getByRole("status")).toHaveText("Ссылка скопирована.");
       await fields.focus();
       await fields.evaluate(el => el.setSelectionRange(0, 0));
       await fields.press(process.platform === "darwin" ? "Meta+v" : "Control+v");

@@ -10,6 +10,7 @@ import { verifyChat } from "./chat.mjs";
 import { mockGigaChat } from "./fixtures/mock-gigachat.mjs";
 import { verifyFleetAndPhotoControls } from "./fleet-admin.mjs";
 import { verifyNewsAdmin } from "./news-admin.mjs";
+import { verifyApiScenarios } from "./api-scenarios.mjs";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
 import { cp, mkdir, mkdtemp, readFile, rm } from "node:fs/promises";
@@ -166,6 +167,7 @@ try {
   ] });
   await start();
   await verifyInitialPassword({base, data, password, database});
+  await verifyApiScenarios({ base, password, call, json, version });
   for (const path of ["/admin", "/api/admin/vessels", "/api/admin/enquiries", "/api/admin/uploads"]) {
     assert.equal((await fetch(base + path)).status, 401, path);
   }
