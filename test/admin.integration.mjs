@@ -216,9 +216,9 @@ try {
   boat = await json(fleet + "/demo-boat", "PATCH", { published: true }, version(boat.revision));
   assert.ok((await (await call("/arenda-catera/demo-boat")).text()).includes(fields.name));
   assert.ok((await (await call("/sitemap.xml")).text()).includes("/arenda-catera/demo-boat"));
-  await database.db.boatRecord.create({ data: { key: "settings/pricing", payload: { peak: 1.75, decor: 9123 }, revision: 1 } });
+  await database.db.boatRecord.create({ data: { key: "settings/pricing", payload: { decor: 9123 }, revision: 1 } });
   const v = await json("/api/admin/pricing");
-  assert.equal(v.peak,1.75);
+  assert.equal(typeof v.technicalTimePercent, "number");
   assert.equal(v.extras.find(s=>s.id==="decor").price,9123);
   assert.equal((await json("/api/admin/pricing/arenda-catera")).decor,9123);
   await json("/api/admin/pricing", "PATCH", { decor: 12345 }, version(v.revision));
