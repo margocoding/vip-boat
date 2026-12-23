@@ -9,6 +9,19 @@ export async function verifyHeroMedia({ page, base, uploadedVideo, engine, json,
   const visitor = await page.context().browser().newPage({
     viewport: page.viewportSize(), reducedMotion: engine === "webkit" ? "reduce" : "no-preference",
   });
+  if (engine === "webkit") {
+    // WebKit on Linux can ignore the emulated preference in matchMedia.
+    await visitor.addInitScript(() => {
+      const match = window.matchMedia.bind(window);
+      window.matchMedia = query => {
+        const result = match(query);
+        if (query === "(prefers-reduced-motion: reduce)") {
+          Object.defineProperty(result, "matches", { value: true });
+        }
+        return result;
+      };
+    });
+  }
   const hero = visitor.locator(".hero--carousel");
   const video = hero.locator("video");
   const plays = () => expect.poll(() => video.evaluate(el =>
