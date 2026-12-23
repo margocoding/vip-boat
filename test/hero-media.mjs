@@ -55,7 +55,15 @@ export async function verifyHeroMedia({ page, base, uploadedVideo, engine, json,
     await visitor.bringToFront();
     await visitor.goto(base);
     if (engine === "webkit") {
-      await expect(hero.getByRole("button", { name: "Включить видео" })).toBeVisible();
+      await expect(hero.getByRole("button", { name: "Включить видео" })).toBeVisible().catch(async error => {
+        console.error("Hero diagnostics", await hero.evaluate(element => ({
+          buttons: [...element.querySelectorAll("button")].map(button => button.getAttribute("aria-label")),
+          videos: [...element.querySelectorAll("video")].map(video => ({ src: video.getAttribute("data-src"), paused: video.paused })),
+          reduced: matchMedia("(prefers-reduced-motion: reduce)").matches,
+          boot: !!element.querySelector("[data-media-boot]"),
+        })));
+        throw error;
+      });
       expect(await video.getAttribute("src")).toBeNull();
       await hero.getByRole("button", { name: "Включить видео" }).click();
     }
