@@ -438,9 +438,11 @@ try {
       const actual = await (await call("/arenda-yachty/meridian-381")).text();
       assert.ok(actual.includes(nextTour) && actual.includes(uploadedVideo));
       assert.ok(actual.includes(legacy.seo.title));
-      const visitor = await browser.newPage({ viewport: { width, height: 900 }, reducedMotion: "reduce" });
+      const visitor = await browser.newPage({ viewport: { width, height: 900 }, locale: "ru-RU", reducedMotion: "reduce" });
       try {
         await visitor.goto(base + "/arenda-yachty/meridian-381");
+        await visitor.getByRole("dialog", { name: "Cookie и аналитика" })
+          .getByRole("button", { name: "Только необходимые" }).click();
         const overview = visitor.locator(".vessel-video__player");
         await overview.getByRole("button", { name: "Смотреть видео" }).click();
         await visitor.waitForFunction(() => {
