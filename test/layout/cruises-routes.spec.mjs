@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { fileURLToPath } from "node:url";
+import sharp from "sharp";
 import { ladogaIntro, ladogaStory } from "./cruise-copy.mjs";
 
 test("the cruise teaser is short and Details opens the full saved story", async ({ page }) => {
@@ -253,8 +254,10 @@ test.describe("media library", () => {
     await expect(library.locator("li")).toHaveCount(12);
     const upload = page.locator("[data-upload]");
     const file = fileURLToPath(new URL("../../public/media/alta-480.webp", import.meta.url));
-    await upload.locator('input[type="file"]').setInputFiles(file);
-    await expect.poll(() => upload.locator("[data-local-preview] img").evaluate(img => img.naturalWidth)).toBe(480);
+    await upload.locator('input[type="file"]').setInputFiles({
+      name: "qa-library-alta.webp", mimeType: "image/webp", buffer: await sharp(file).resize(97).webp().toBuffer(),
+    });
+    await expect.poll(() => upload.locator("[data-local-preview] img").evaluate(img => img.naturalWidth)).toBe(97);
     await upload.getByRole("button", { name: "Загрузить файл" }).click();
     await expect(upload.locator("[data-upload-status]")).toContainText("уже есть в медиатеке");
     const picker = upload.locator('input[type="file"]');
@@ -276,7 +279,7 @@ test.describe("media library", () => {
     await (await completed).finished();
     await expect(link).toBeHidden();
     await upload.getByRole("button", { name: "Загрузить файл" }).click();
-    await expect(link.locator("input")).toHaveValue(/^\/media\/cruise-valaam-\d+\.webp$/);
+    await expect(link.locator("input")).toHaveValue(/^\/uploads\/[\da-f]{64}\.webp$/);
     expect((await (await request.get("/api/admin/uploads?q=qa-library-&page=1")).json()).total).toBe(13);
     await expect(form.locator('[name="name.ru"]')).toHaveValue("Несохранённое название");
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);

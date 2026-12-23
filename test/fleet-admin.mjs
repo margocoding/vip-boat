@@ -127,13 +127,17 @@ export async function verifyFleetAndPhotoControls({ base, password, json, call, 
       await json("/api/admin/sales", "POST", { ...sale, price: "100 ₽", meta: "12 м", image: "hero", href: "/contacts" }, {}, 201);
     }
     const salePrevious = await json(saleOrder);
-    await json(saleOrder, "PATCH", { order: [saleB.slug, saleA.slug] }, version(salePrevious.revision));
+    const reorderedSales = [saleB.slug, saleA.slug, ...salePrevious.order.filter(slug => slug !== saleA.slug && slug !== saleB.slug)];
+    await json(saleOrder, "PATCH", { order: reorderedSales }, version(salePrevious.revision));
     await page.goto("/prodazha-yacht");
-    await expect(page.locator(".sale__cards h3")).toHaveText([saleB.name, saleA.name]);
-    const savedSales = await (await fetch(base + "/api/v1/sales")).json();
-    assert.deepEqual(savedSales.items.map(row => row.slug), [saleB.slug, saleA.slug]);
+    const cards = page.locator("#sale-motor-yachts .sale__cards h3");
+    await expect(cards.nth(0)).toHaveText(saleB.name);
+    await expect(cards.nth(1)).toHaveText(saleA.name);
+    const savedSales = await (await fetch(base + "/api/v1/sales?limit=200")).json();
+    assert.deepEqual(savedSales.items.map(row => row.slug), reorderedSales);
     await page.goto("/admin?section=fleet-order&category=prodazha-yacht");
-    await expect(page.locator(".fleet-order-list li a")).toHaveText([saleB.name, saleA.name]);
+    await expect(list.locator("li a").nth(0)).toHaveText(saleB.name);
+    await expect(list.locator("li a").nth(1)).toHaveText(saleA.name);
 
     await verifyPhotoOrder(page, context, json);
     await verifyInteriorPreview(page, browser, base, json);

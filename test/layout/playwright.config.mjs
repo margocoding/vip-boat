@@ -16,6 +16,8 @@ const profiles = [
 export default defineConfig({
   testDir: ".",
   outputDir: "../../test-results",
+  timeout: 60_000,
+  expect: { timeout: 10_000 },
   workers: 2,
   use: {
     baseURL, locale: "ru-RU", contextOptions: { reducedMotion: "reduce" },

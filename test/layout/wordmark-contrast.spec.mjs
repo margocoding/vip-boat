@@ -100,7 +100,7 @@ for (const scene of ["catalog", "footer"]) test("the " + scene + " keeps the wor
       if (window.holdWordmarkScroll) event.stopImmediatePropagation();
     }, { capture: true, passive: true });
   });
-  await page.goto(scene === "footer" ? "/arenda-yachty/azimut-62" : "/arenda-yachty", { waitUntil: "networkidle" });
+  await page.goto(scene === "footer" ? "/arenda-yachty/azimut-62" : "/arenda-yachty", { waitUntil: "domcontentloaded" });
   const logo = page.locator(".header-logo");
   await expect(logo).toHaveAttribute("data-cutout-ready", "");
   const plate = await logo.boundingBox();
@@ -168,7 +168,7 @@ for (const scene of ["catalog", "footer"]) test("the " + scene + " keeps the wor
 });
 
 test("the Azimut wordmark keeps its white plate and shows the original photo colours across the footer boundary", async ({ page }) => {
-  await page.goto("/arenda-yachty/azimut-62", { waitUntil: "networkidle" });
+  await page.goto("/arenda-yachty/azimut-62", { waitUntil: "domcontentloaded" });
   const logo = page.getByRole("banner").getByRole("link", { name: "Rentmarine", exact: true });
   await expect(logo).toHaveAttribute("data-cutout-ready", "");
   const colours = [0x1689b2, 0xee6b2a];
@@ -214,7 +214,7 @@ test("the logo inverts only overlapping type and dark UI, including where both c
     const supports = CSS.supports.bind(CSS);
     CSS.supports = (...args) => !args.some(arg => arg.includes("rgb(from")) && supports(...args);
   });
-  await page.goto("/", { waitUntil: "networkidle" });
+  await page.goto("/", { waitUntil: "domcontentloaded" });
   const logo = page.getByRole("banner").getByRole("link", { name: "Rentmarine", exact: true });
   await expect(logo).toHaveAttribute("data-cutout-ready", "");
   const solid = 0x142830;

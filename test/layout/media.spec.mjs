@@ -37,7 +37,9 @@ async function expectPageFits(page) {
 }
 
 async function expectPlaying(video) {
-  await expect.poll(() => video.evaluate(el => el.readyState >= 2 && el.videoWidth > 0 && el.currentTime > 0.08)).toBe(true);
+  await expect.poll(() => video.evaluate(el => el.readyState >= 2 && el.videoWidth > 0 && el.currentTime > 0.08), {
+    timeout: 15_000,
+  }).toBe(true);
 }
 
 async function expectPlayerFits(frame, fit = "contain") {

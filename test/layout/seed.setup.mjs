@@ -33,6 +33,10 @@ setup("save replacement media through the local admin", async ({ page, request }
   const portrait = "/media/showcase/meridian-tour.mp4";
   const square = "/layout-fixtures/square.mp4";
   const rutube = "https://rutube.ru/video/00000000000000000000000000000000/";
+  // Keep the first two length steps stable when the public fleet data changes.
+  await saveVessel("galeon-440", { length: "13" });
+  await saveVessel("sealine-39-amo", { length: "14.5" });
+  await saveVessel("jocore-a", { length: "14.6" });
   await save("?boat=meridian-381", "#boats", { pierVideo: square });
   await saveVessel("yahta-monaco", { previewVideo: "", video: "" });
   for (const path of ["/", "/arenda-yachty/meridian-381"]) expect((await request.get(path)).ok()).toBe(true);
