@@ -7,21 +7,8 @@ export async function verifyHeroMedia({ page, base, uploadedVideo, engine, json,
   const fields = page.locator("textarea[name=heroPhotos]");
   const save = page.getByRole("button", { name: "Сохранить", exact: true });
   const visitor = await page.context().browser().newPage({
-    viewport: page.viewportSize(), reducedMotion: engine === "webkit" ? "reduce" : "no-preference",
+    viewport: page.viewportSize(), locale: "ru-RU", reducedMotion: engine === "webkit" ? "reduce" : "no-preference",
   });
-  if (engine === "webkit") {
-    // WebKit on Linux can ignore the emulated preference in matchMedia.
-    await visitor.addInitScript(() => {
-      const match = window.matchMedia.bind(window);
-      window.matchMedia = query => {
-        const result = match(query);
-        if (query === "(prefers-reduced-motion: reduce)") {
-          Object.defineProperty(result, "matches", { value: true });
-        }
-        return result;
-      };
-    });
-  }
   const hero = visitor.locator(".hero--carousel");
   const video = hero.locator("video");
   const plays = () => expect.poll(() => video.evaluate(el =>
@@ -55,15 +42,7 @@ export async function verifyHeroMedia({ page, base, uploadedVideo, engine, json,
     await visitor.bringToFront();
     await visitor.goto(base);
     if (engine === "webkit") {
-      await expect(hero.getByRole("button", { name: "Включить видео" })).toBeVisible().catch(async error => {
-        console.error("Hero diagnostics", await hero.evaluate(element => ({
-          buttons: [...element.querySelectorAll("button")].map(button => button.getAttribute("aria-label")),
-          videos: [...element.querySelectorAll("video")].map(video => ({ src: video.getAttribute("data-src"), paused: video.paused })),
-          reduced: matchMedia("(prefers-reduced-motion: reduce)").matches,
-          boot: !!element.querySelector("[data-media-boot]"),
-        })));
-        throw error;
-      });
+      await expect(hero.getByRole("button", { name: "Включить видео" })).toBeVisible();
       expect(await video.getAttribute("src")).toBeNull();
       await hero.getByRole("button", { name: "Включить видео" }).click();
     }

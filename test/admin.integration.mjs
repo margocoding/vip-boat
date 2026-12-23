@@ -362,6 +362,7 @@ try {
     const browser = await engine.launch();
     try {
       const context = await browser.newContext({
+        locale: "ru-RU",
         httpCredentials: { username: "admin", password },
         viewport: { width, height: 900 },
       });
