@@ -2,6 +2,15 @@ import assert from "node:assert/strict";
 import { chromium, devices, expect } from "@playwright/test";
 import sharp from "sharp";
 
+async function saveVessel(page) {
+  const [submitted] = await Promise.all([
+    page.waitForResponse(response => response.request().method() === "POST" && new URL(response.url()).pathname === "/admin"),
+    page.getByRole("button", { name: "Сохранить изменения", exact: true }).tap(),
+  ]);
+  assert.equal(submitted.status(), 303, "Сохранение карточки судна");
+  await expect(page.getByText("Изменения сохранены.", { exact: true })).toBeVisible({ timeout: 15_000 });
+}
+
 async function verifyPhotoOrder(page, context, json) {
   const vesselApi = "/api/v1/vessels/meridian-381";
   const initial = await json(vesselApi);
@@ -45,8 +54,7 @@ async function verifyPhotoOrder(page, context, json) {
   await list.getByRole("button", { name: "Опустить фото 1", exact: true }).tap();
   await expect(first).toHaveAttribute("data-photo", b);
 
-  await page.getByRole("button", { name: "Сохранить изменения", exact: true }).tap();
-  await expect(page.getByText("Изменения сохранены.", { exact: true })).toBeVisible();
+  await saveVessel(page);
   await page.reload();
   await expect(first).toHaveAttribute("data-photo", b);
   const saved = await json(vesselApi);
@@ -59,22 +67,25 @@ async function verifyInteriorPreview(page, browser, base, json) {
   const before = await json(api);
   const visitor = await browser.newPage({ baseURL: base, viewport: { width: 1440, height: 900 } });
   async function checkPreview(photo) {
+    const src = /^[a-z0-9-]+$/i.test(photo) ? new RegExp("^/media/" + photo + "-[0-9]+\\.webp$") : photo;
     await visitor.goto("/arenda-yachty");
     const card = visitor.locator('[data-vessel="meridian-381"]');
     await card.locator(".card-cover").hover();
-    await expect(card.locator(".card-cover__interior[data-ready] img")).toHaveAttribute("src", photo);
+    await expect(card.locator(".card-cover__interior[data-ready] img")).toHaveAttribute("src", src);
     await visitor.goto("/arenda-yachty/meridian-381");
     const tile = visitor.locator(".vessel-gallery__thumbnail").filter({ hasText: "Интерьер" }).first();
-    await expect(tile.locator("img")).toHaveAttribute("src", photo);
+    await expect(tile.locator("img")).toHaveAttribute("src", src);
   }
   try {
+    await visitor.goto("/arenda-yachty");
+    await visitor.getByRole("dialog", { name: "Cookie и аналитика" })
+      .getByRole("button", { name: "Только необходимые" }).click();
     await checkPreview(before.interiorImages[0]);
     await page.goto("/admin?boat=meridian-381#edit-photos");
     const list = page.getByRole("list", { name: "Фотографии интерьера" });
     await list.getByRole("button", { name: "Поднять фото 3", exact: true }).tap();
     await list.getByRole("button", { name: "Поднять фото 2", exact: true }).tap();
-    await page.getByRole("button", { name: "Сохранить изменения", exact: true }).tap();
-    await expect(page.getByText("Изменения сохранены.", { exact: true })).toBeVisible();
+    await saveVessel(page);
     const saved = await json(api);
     assert.equal(saved.images[0], before.images[0]);
     assert.equal(saved.interiorImages[0], before.interiorImages[2]);
