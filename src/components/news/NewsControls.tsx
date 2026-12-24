@@ -17,11 +17,11 @@ function readHistory(): Visit[] {
 export function NewsTicker({ children, language }: { children: React.ReactNode; language: Language }) {
   const copy = newsText[language];
   const [paused, setPaused] = useState(false);
-  return <div className="group/ticker mt-2 flex min-h-10 items-center gap-3 overflow-hidden bg-news-tint text-[13px]" data-paused={paused}>
-    <button type="button" className="border-0 bg-transparent py-2 pr-[9px] pl-[15px] focus-visible:outline-2 focus-visible:-outline-offset-3"
+  return <div className="group/ticker mt-3 flex min-h-11 items-center gap-3 overflow-hidden bg-news-tint text-ink text-[13px] leading-normal [text-size-adjust:100%] [-webkit-text-size-adjust:100%]" data-paused={paused} data-news-ticker>
+    <button type="button" className="grid size-11 shrink-0 place-items-center border-0 bg-transparent focus-visible:outline-2 focus-visible:-outline-offset-3"
       onClick={() => setPaused(!paused)} aria-label={paused ? copy.startTicker : copy.stopTicker}>{paused ? "▶" : "Ⅱ"}</button>
-    <span className="shrink-0 text-[11px] font-extrabold tracking-[.13em] uppercase">{copy.fresh}</span>
-    <div className="group/ticker-window min-w-0 flex-1 overflow-hidden focus-within:overflow-x-auto group-data-[paused=true]/ticker:overflow-x-auto motion-reduce:overflow-x-auto">
+    <span className="shrink-0 text-[11px] font-extrabold tracking-[.13em] uppercase max-[420px]:hidden">{copy.fresh}</span>
+    <div className="group/ticker-window min-w-0 flex-1 overflow-hidden focus-within:overflow-x-auto group-data-[paused=true]/ticker:overflow-x-auto motion-reduce:overflow-x-auto" data-news-ticker-window>
       {children}
     </div>
   </div>;
@@ -34,7 +34,7 @@ export function NewsFeature({ children, language }: { children: React.ReactNode;
   const current = Math.min(selected, Math.max(0, slides.length - 1));
   return <section className="min-w-0 border border-rule px-4 pt-3 pb-4 tablet:px-3" aria-labelledby="news-feature-title">
     <div className="mb-4 flex min-h-10 items-center justify-between gap-3 border-b border-rule">
-      <h2 className="font-display text-[27px] leading-none" id="news-feature-title">{copy.highlights}</h2>
+      <h2 className="font-display text-[27px] leading-none font-normal max-[420px]:text-[23px]" id="news-feature-title">{copy.highlights}</h2>
       {slides.length > 1 && <div className="flex items-center gap-1">
         <button type="button" className="grid size-9 place-items-center border border-rule bg-transparent text-xl hover:bg-news-tint" aria-label={copy.previousSlide}
           onClick={() => setSelected((current + slides.length - 1) % slides.length)}>‹</button>

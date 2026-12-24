@@ -23,7 +23,7 @@ export function NewsMagazine({ articles, children, language, query = "" }: { art
   return <div className="bg-paper pt-[calc(var(--header-h)+clamp(8px,2vw,24px))] pb-[clamp(56px,8vw,115px)] text-ink [&_a:hover]:text-brand-hover">
     <div className="mx-auto w-[min(1320px,calc(100%_-_2*var(--pad)))]">
       <div className="flex items-center justify-between gap-x-6 gap-y-2 border-b border-rule py-2 max-[820px]:flex-col max-[820px]:items-stretch">
-        <nav className="flex flex-wrap items-center gap-x-[clamp(12px,1.65vw,24px)] text-[13px] font-bold [&_a]:py-[7px]" aria-label={copy.rubrics}>
+        <nav className="flex flex-wrap items-center gap-x-[clamp(12px,1.65vw,24px)] text-[13px] font-bold max-[600px]:flex-nowrap max-[600px]:overflow-x-auto max-[600px]:whitespace-nowrap [&_a]:py-[7px]" aria-label={copy.rubrics}>
           <Link href={localized(language, "/news")}>{copy.all}</Link>
           {newsRubrics(articles).map(category => <Link key={category} href={localized(language, `/news/category/${category}`)}>{copy.categories[category]}</Link>)}
           <a href={localized(language, "/news/rss.xml")}>{copy.rss}</a>
@@ -34,7 +34,7 @@ export function NewsMagazine({ articles, children, language, query = "" }: { art
         {[0, 1].map(repeat => <div key={repeat}
           className="flex shrink-0 gap-4.5 pr-4.5 pl-2 aria-hidden:group-data-[paused=true]/ticker:hidden aria-hidden:group-focus-within/ticker-window:hidden aria-hidden:motion-reduce:hidden"
           aria-hidden={repeat === 1 ? true : undefined}>
-          {recent.map(item => <Link key={item.slug} className="before:mr-2.5 before:text-brand-hover before:content-['•']"
+          {recent.map(item => <Link key={item.slug} className="shrink-0 whitespace-nowrap text-[13px] leading-5 before:mr-2.5 before:text-brand-hover before:content-['•']"
             tabIndex={repeat ? -1 : undefined} href={articlePath(item.slug, language)}>{item.title}</Link>)}
         </div>)}
       </div></NewsTicker>}
@@ -93,7 +93,7 @@ export function NewsFrontPage({ articles, language }: { articles: NewsArticle[];
         {spotlight.map((article, index) => <NewsCard key={article.slug} article={article} language={language} layout="spotlight" priority={index === 0} />)}
       </NewsFeature>
       <section className="min-w-0 border border-rule px-4 pt-3 pb-4 min-[821px]:order-first tablet:px-3" aria-labelledby="news-fresh-title">
-        <h2 className="mb-4 flex min-h-10 items-center border-b border-rule font-display text-[27px] leading-none" id="news-fresh-title">{copy.fresh}</h2>
+        <h2 className="mb-4 flex min-h-10 items-center border-b border-rule font-display text-[27px] leading-none font-normal" id="news-fresh-title">{copy.fresh}</h2>
         <ul className="grid gap-3 min-[601px]:max-[820px]:grid-cols-2">
           {articles.slice(0, 4).map(article => <li key={article.slug}>
             <Link href={articlePath(article.slug, language)} className="block border-b border-rule pb-3">
@@ -108,8 +108,8 @@ export function NewsFrontPage({ articles, language }: { articles: NewsArticle[];
       </section>
     </div>
     {recommendations.length > 0 && <section className="my-7 border-y border-rule py-5" aria-labelledby="news-recommended-title">
-      <h2 className="mb-4 font-display text-[27px] leading-tight" id="news-recommended-title">{copy.recommendations}</h2>
-      <div className="grid grid-cols-4 gap-x-5 gap-y-6 max-[820px]:grid-cols-2 max-[380px]:grid-cols-1">
+      <h2 className="mb-4 font-display text-[27px] leading-tight font-normal" id="news-recommended-title">{copy.recommendations}</h2>
+      <div className="grid grid-cols-4 gap-x-5 gap-y-6 max-[820px]:grid-cols-2 max-[380px]:gap-x-3">
         {recommendations.map(article => <NewsCard key={article.slug} article={article} language={language} layout="compact" />)}
       </div>
     </section>}

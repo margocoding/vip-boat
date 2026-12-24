@@ -34,6 +34,7 @@ export function InlineVideo({ player, src, standby = false, title, language, onR
   const [narrow, setNarrow] = useState(false);
   const [fullscreen, setFullscreen] = useState(false);
   const [canExpand, setCanExpand] = useState(false);
+  const [roomForExpand, setRoomForExpand] = useState(false);
   const [paused, setPaused] = useState(true);
   const [muted, setMuted] = useState(false);
   const [duration, setDuration] = useState(0);
@@ -103,6 +104,7 @@ export function InlineVideo({ player, src, standby = false, title, language, onR
     setCanExpand(document.fullscreenEnabled || Boolean(video.webkitSupportsFullscreen && video.webkitEnterFullscreen));
     const sizeChanged = () => {
       setNarrow(video.clientWidth > 0 && video.clientWidth < 480);
+      setRoomForExpand(video.clientWidth >= 300);
       setPosition(video.currentTime);
     };
     sizeChanged();
@@ -208,7 +210,7 @@ export function InlineVideo({ player, src, standby = false, title, language, onR
           onChange={event => seek(event.currentTarget.valueAsNumber)} />
       </label>
       <button type="button" aria-label={muted ? copy.unmute : copy.mute} onClick={toggleSound}><Icon name={muted ? "muted" : "sound"} /></button>
-      {canExpand && <button type="button" aria-label={copy.expand} title={copy.expand} onClick={expand}><Icon name="expand" /></button>}
+      {canExpand && roomForExpand && <button type="button" aria-label={copy.expand} title={copy.expand} onClick={expand}><Icon name="expand" /></button>}
       <button ref={gear} type="button" aria-label={copy.settings} title={copy.settings} aria-expanded={settingsOpen}
         aria-controls={settingsOpen ? settingsId : undefined} onClick={() => setSettingsOpen(open => !open)}><Icon name="settings" /></button>
     </div>}
@@ -220,7 +222,7 @@ export function InlineVideo({ player, src, standby = false, title, language, onR
             <option key={rate} value={rate}>{rate.toLocaleString(language)}×</option>)}
         </select>
       </label>
-      {!canExpand && <a href={separateUrl} target="_blank" rel="noopener" onClick={() => { player.current?.pause(); setSettingsOpen(false); }}><Icon name="open" />{copy.open}</a>}
+      {(!canExpand || !roomForExpand) && <a href={separateUrl} target="_blank" rel="noopener" onClick={() => { player.current?.pause(); setSettingsOpen(false); }}><Icon name="open" />{copy.open}</a>}
     </div>}
   </>;
 }
