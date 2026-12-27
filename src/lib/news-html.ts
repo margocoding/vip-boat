@@ -12,9 +12,11 @@ function articleMedia(tag: string, attrs: Record<string, string>): { tagName: st
     }
     const isMap = url.origin === "https://yandex.ru" && url.pathname === "/map-widget/v1/";
     const isVideo = url.origin === "https://vk.com" && url.pathname === "/video_ext.php";
-    if (!isMap && !isVideo) return invalid;
+    const isYoutube = ["www.youtube.com", "www.youtube-nocookie.com"].includes(url.hostname) && /^\/embed\/[\w-]{11}$/.test(url.pathname);
+    const isTour = url.origin === "https://3dmytour.ru" && url.pathname.startsWith("/3d/");
+    if (!isMap && !isVideo && !isYoutube && !isTour) return invalid;
     if (isVideo) url.searchParams.delete("autoplay");
-    return { tagName: tag, attribs: { src: url.href, title: isMap ? "Карта причалов" : "Видео к статье", loading: "lazy", allowfullscreen: "" } };
+    return { tagName: tag, attribs: { src: url.href, title: isMap ? "Карта причалов" : isTour ? "3D-тур" : "Видео к статье", loading: "lazy", allowfullscreen: "" } };
   } catch {
     return invalid;
   }

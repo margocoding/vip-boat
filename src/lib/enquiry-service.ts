@@ -44,7 +44,7 @@ export async function quote(input: unknown) {
     pricingRevision: config.revision,
     vessel: vessel.name,
     date: s.date,
-    start: String(s.hour).padStart(2, "0") + ":00",
+    start: String(Math.floor(s.hour)).padStart(2, "0") + (s.hour % 1 ? ":30" : ":00"),
     duration: s.hours + " ч",
     guests: s.guests,
     options: [
@@ -74,7 +74,7 @@ async function oldQuote(raw: Record<string, unknown>) {
     selection: {
       date: raw.date,
       guests: raw.guests,
-      hour: Number(/^(\d{1,2}):00$/.exec(String(raw.start))?.[1]),
+      hour: (() => { const match = /^(\d{1,2}):(00|30)$/.exec(String(raw.start)); return match ? Number(match[1]) + Number(match[2]) / 60 : NaN; })(),
       hours: Number(/^(\d{1,2})\s/.exec(String(raw.duration))?.[1]),
       catering: ["none", "buffet", "banquet"][foods.findIndex((labels) => labels.includes(options[0]))],
       extras: options

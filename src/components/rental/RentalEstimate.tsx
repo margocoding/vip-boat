@@ -34,7 +34,7 @@ export function RentalEstimate({ vessel, config, language, onEnquire }: {
   const chosen = { ...selection, hours: Math.max(selection.hours, minimum) };
   const estimate = pastDate ? null : estimateRental(vessel, chosen, config);
   const technicalTimePrice = estimate ? technicalTimeCharge(estimate.hire, chosen.hours, config) : 0;
-  const clock = (hour: number) => String(hour % 24).padStart(2, "0") + ":00";
+  const clock = (hour: number) => String(Math.floor(hour % 24)).padStart(2, "0") + (hour % 1 ? ":30" : ":00");
   const validDate = /^\d{4}-\d{2}-\d{2}$/.test(selection.date);
   const special = validDate ? specialDate(selection.date, rates) : undefined;
   const season = validDate ? seasonOf(selection.date, rates) ?? seasonOf(selection.date, calculatorRates(config)) : undefined;
@@ -90,7 +90,7 @@ export function RentalEstimate({ vessel, config, language, onEnquire }: {
     onEnquire({
       vessel: vessel.name, slug: vessel.slug, selection: chosen, pricingRevision: config.revision,
       date: selection.date,
-      start: `${String(selection.hour).padStart(2, "0")}:00`,
+      start: clock(selection.hour),
       duration: `${chosen.hours} ${copy.hour}`,
       guests: selection.guests,
       options: [copy.choices[selection.catering], ...estimate.extras.map(item => serviceLabel(item, language))],
@@ -152,10 +152,11 @@ export function RentalEstimate({ vessel, config, language, onEnquire }: {
               </div>
               <label>{copy.start}<select aria-label={copy.start} value={selection.hour} onChange={e => update("hour", Number(e.target.value))}
                 data-high={selectedTimeElevated || undefined}>
-                {Array.from({ length: 24 }, (_, hour) => {
+                {Array.from({ length: 48 }, (_, index) => {
+                  const hour = index / 2;
                   const date = validDate ? selection.date : today;
                   const rateDate = new Date(date + "T00:00:00.000Z");
-                  rateDate.setUTCHours(hour);
+                  rateDate.setUTCMinutes(hour * 60);
                   const high = elevatedTime(date, hour, rates, vessel.price);
                   return <option key={hour} value={hour} data-high={high || undefined}>{clock(hour)} · {rub(hourlyRate(vessel.price, rateDate, rates))}</option>;
                 })}

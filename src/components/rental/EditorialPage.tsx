@@ -60,6 +60,9 @@ export async function EditorialPage({ section, language, slug }: { section: Edit
         home={{ href: localized(language), label: nav.home }}
       />
       <div className="interior-content editorial">
+        {!selected && section === "routes" && <figure className="mb-10 overflow-hidden bg-[#e6eceb] shadow-[0_12px_35px_rgba(27,56,59,0.12)]">
+          <img src="/media/rentmarine-routes-illustration.webp" alt={language === "ru" ? "Иллюстрация прогулки на яхте по Петербургу" : language === "zh" ? "圣彼得堡游艇之旅插图" : "Illustration of a yacht trip in St Petersburg"} className="block aspect-[21/9] w-full object-cover" />
+        </figure>}
         {selected ? (
           <article className="editorial-feature" data-long-copy={isLongDescription(selected.description[language], language) || undefined}>
             {hasRouteMedia ? routeMedia(selected, true)

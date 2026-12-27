@@ -26,7 +26,6 @@ export function NewsMagazine({ articles, children, language, query = "" }: { art
         <nav className="flex flex-wrap items-center gap-x-[clamp(12px,1.65vw,24px)] text-[13px] font-bold max-[600px]:flex-nowrap max-[600px]:overflow-x-auto max-[600px]:whitespace-nowrap [&_a]:py-[7px]" aria-label={copy.rubrics}>
           <Link href={localized(language, "/news")}>{copy.all}</Link>
           {newsRubrics(articles).map(category => <Link key={category} href={localized(language, `/news/category/${category}`)}>{copy.categories[category]}</Link>)}
-          <a href={localized(language, "/news/rss.xml")}>{copy.rss}</a>
         </nav>
         <NewsSearch language={language} id="news-search" query={query} />
       </div>
@@ -53,7 +52,7 @@ const cardLayouts = {
   default: "min-w-0 border-b border-rule pb-4.5",
   spotlight: "min-w-0",
   compact: "min-w-0",
-  feed: "grid min-w-0 grid-cols-[minmax(0,2fr)_minmax(0,3fr)] items-start gap-5 border-b border-rule pb-5 max-[600px]:grid-cols-1 max-[600px]:gap-1",
+  feed: "grid min-w-0 grid-cols-[minmax(0,2fr)_minmax(0,3fr)] items-start gap-5 border border-rule bg-white p-3 shadow-[0_8px_24px_rgba(27,56,59,0.07)] max-[600px]:grid-cols-1 max-[600px]:gap-1",
 };
 const cardTitles = {
   default: "text-[clamp(22px,2.35vw,36px)]",
@@ -92,7 +91,7 @@ export function NewsFrontPage({ articles, language }: { articles: NewsArticle[];
       <NewsFeature language={language}>
         {spotlight.map((article, index) => <NewsCard key={article.slug} article={article} language={language} layout="spotlight" priority={index === 0} />)}
       </NewsFeature>
-      <section className="min-w-0 border border-rule px-4 pt-3 pb-4 min-[821px]:order-first tablet:px-3" aria-labelledby="news-fresh-title">
+      <section className="min-w-0 border border-rule bg-news-tint px-4 pt-3 pb-4 shadow-[0_8px_24px_rgba(27,56,59,0.08)] min-[821px]:order-first tablet:px-3" aria-labelledby="news-fresh-title">
         <h2 className="mb-4 flex min-h-10 items-center border-b border-rule font-display text-[27px] leading-none font-normal" id="news-fresh-title">{copy.fresh}</h2>
         <ul className="grid gap-3 min-[601px]:max-[820px]:grid-cols-2">
           {articles.slice(0, 4).map(article => <li key={article.slug}>
@@ -121,7 +120,7 @@ export async function NewsSidebar({ articles, language, directory = false }: { a
   const months = [...new Set(articles.map(article => article.publishedAt.slice(0, 7)))];
   const titles = new Map(articles.map(article => [article.slug, article.title]));
   const comments = await recentNewsComments([...titles.keys()]);
-  return <aside className="[&_section]:mb-6 [&_section]:border-t-2 [&_section]:border-ink [&_h2]:my-3 [&_h2]:font-[Arial,sans-serif] [&_h2]:text-[13px] [&_h2]:leading-tight [&_h2]:font-semibold [&_h2]:tracking-[.115em] [&_h2]:uppercase [&_li]:border-b [&_li]:border-rule [&_li]:py-[9px] [&_li]:text-sm">
+  return <aside className="[&_section]:mb-6 [&_section]:border-t-2 [&_section]:border-brand-hover [&_section]:bg-news-tint [&_section]:px-4 [&_section]:pb-3 [&_section]:shadow-[0_6px_20px_rgba(27,56,59,0.06)] [&_h2]:my-3 [&_h2]:font-[Arial,sans-serif] [&_h2]:text-[13px] [&_h2]:leading-tight [&_h2]:font-semibold [&_h2]:tracking-[.115em] [&_h2]:uppercase [&_li]:border-b [&_li]:border-rule [&_li]:py-[9px] [&_li]:text-sm">
     {directory && <section><h2>{copy.search}</h2><NewsSearch language={language} id="news-sidebar-search" /></section>}
     {directory && articles.length > 0 && <section><h2>{copy.rubrics}</h2><ul>
       {newsRubrics(articles).map(category => <li key={category}><Link href={localized(language, `/news/category/${category}`)}>{copy.categories[category]}</Link></li>)}

@@ -74,7 +74,7 @@ export function hourlyRate(base: number, hour: Date, rates: VesselRates) {
 
 export function elevatedHour(date: string, hour: number, rates: VesselRates, base?: number) {
   const selected = new Date(date + "T00:00:00.000Z");
-  selected.setUTCHours(hour);
+  selected.setUTCMinutes(hour * 60);
   return hourlyRate(base ?? 0, selected, rates) > (base ?? 0);
 }
 export function elevatedDate(date: string, rates: VesselRates, base: number) {
@@ -87,6 +87,6 @@ export function elevatedTime(date: string, hour: number, rates: VesselRates, bas
   const reference = new Date(date + "T00:00:00.000Z");
   reference.setUTCHours(referenceHour);
   const selected = new Date(date + "T00:00:00.000Z");
-  selected.setUTCHours(hour);
+  selected.setUTCMinutes(hour * 60);
   return hourlyRate(base, selected, rates) > hourlyRate(base, reference, rates);
 }

@@ -138,6 +138,27 @@ if (form && input && host && picker) {
   linkToggle.setAttribute("aria-expanded", "false");
   const photo = button(insert, "Вставить фото", () => openPicker("body"), "Фото");
   photo.setAttribute("aria-haspopup", "dialog");
+  button(insert, "Вставить видео YouTube", () => {
+    const value = window.prompt("Ссылка на видео YouTube");
+    if (!value) return;
+    try {
+      const address = new URL(value);
+      const id = address.hostname === "youtu.be" ? address.pathname.slice(1) :
+        ["youtube.com", "www.youtube.com", "m.youtube.com"].includes(address.hostname)
+          ? address.searchParams.get("v") ?? address.pathname.match(/^\/embed\/([\w-]+)$/)?.[1] : null;
+      if (!id || !/^[\w-]{11}$/.test(id)) throw new Error("invalid video");
+      chain().insertContent({ type: "articleFrame", attrs: { src: `https://www.youtube-nocookie.com/embed/${id}`, title: "Видео к статье" } }).run();
+    } catch { window.alert("Укажите корректную ссылку на видео YouTube."); }
+  }, "YouTube");
+  button(insert, "Вставить 3D-тур", () => {
+    const value = window.prompt("Ссылка на 3D-тур 3dmytour.ru");
+    if (!value) return;
+    try {
+      const address = new URL(value);
+      if (address.origin !== "https://3dmytour.ru" || !address.pathname.startsWith("/3d/")) throw new Error("invalid tour");
+      chain().insertContent({ type: "articleFrame", attrs: { src: address.href, title: "3D-тур" } }).run();
+    } catch { window.alert("Укажите ссылку на тур 3dmytour.ru/3d/."); }
+  }, "3D-тур");
   const insertTable = () => chain().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run();
   const insertDivider = () => chain().setHorizontalRule().run();
   const table = button(insert, "Таблица", insertTable);

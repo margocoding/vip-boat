@@ -118,20 +118,27 @@ export function parseVesselRates(form: URLSearchParams) {
   throw new InvalidInput("Не указан календарь фиксированных цен.");
 }
 
-const ruleDays = { all: "Все дни", weekend: "Пятница — воскресенье" } as const;
-const rulePeriods = { any: "Круглый год", season: "Сезон и высокий сезон", peak: "Только высокий сезон" } as const;
+const ruleDays = { all: "Все дни", mon_thu: "Понедельник — четверг", fri_sat: "Пятница — суббота", weekend: "Пятница — воскресенье" } as const;
+const rulePeriods = { any: "Круглый год", low: "Низкий сезон", season: "Сезон и высокий сезон", peak: "Только высокий сезон" } as const;
 
 function ruleSelect<T extends Record<string, string>>(name: string, label: string, options: T, value?: string) {
   return `<label>${label}<select name="${name}">${Object.entries(options).map(([id, text]) =>
     `<option value="${id}"${id === value ? " selected" : ""}>${text}</option>`).join("")}</select></label>`;
 }
 
-function ruleEditor(rule: Partial<Record<"days" | "period" | "fromHour" | "toHour" | "hours", string | number>> = {}) {
+function ruleEditor(rule: Partial<Record<"days" | "period" | "fromDate" | "toDate" | "fromHour" | "toHour" | "hours", string | number>> = {}) {
+  const halfHourSelect = (name: string, label: string, value: string | number, last: number) => {
+    const options = Array.from({ length: last * 2 + 1 }, (_, index) => index / 2).map(hour =>
+      `<option value="${hour}"${Number(value) === hour ? " selected" : ""}>${String(Math.floor(hour)).padStart(2, "0")}:${hour % 1 ? "30" : "00"}</option>`).join("");
+    return `<label>${label}<select name="${name}">${options}</select></label>`;
+  };
   return `<div data-editor-row><div class="fields">
     ${ruleSelect("rule.days", "Дни", ruleDays, String(rule.days ?? "all"))}
     ${ruleSelect("rule.period", "Период", rulePeriods, String(rule.period ?? "any"))}
-    ${hourSelect("rule.from", "Начало аренды с", rule.fromHour ?? 0, 23)}
-    ${hourSelect("rule.to", "До (не включая)", rule.toHour ?? 24, 24)}
+    ${input("rule.fromDate", "С даты (необязательно)", rule.fromDate, 'type="date"')}
+    ${input("rule.toDate", "По дату включительно", rule.toDate, 'type="date"')}
+    ${halfHourSelect("rule.from", "Начало аренды с", rule.fromHour ?? 0, 23.5)}
+    ${halfHourSelect("rule.to", "До (не включая)", rule.toHour ?? 24, 24)}
     ${input("rule.hours", "Минимум часов", rule.hours, 'type="number" min="1" max="24" step="1" required')}
     </div><button type="button" data-editor-action="remove">Удалить правило</button></div>`;
 }
@@ -148,12 +155,14 @@ export function minHoursEditor(rules: MinHoursRule[] | undefined, draft?: URLSea
 function ruleValues(form: URLSearchParams) {
   const days = form.getAll("rule.days"), periods = form.getAll("rule.period");
   const from = form.getAll("rule.from"), to = form.getAll("rule.to"), hours = form.getAll("rule.hours");
-  return days.map((day, index) => ({ days: day, period: periods[index], fromHour: from[index], toHour: to[index], hours: hours[index] }));
+  const starts = form.getAll("rule.fromDate"), ends = form.getAll("rule.toDate");
+  return days.map((day, index) => ({ fromDate: starts[index], toDate: ends[index], days: day, period: periods[index], fromHour: from[index], toHour: to[index], hours: hours[index] }));
 }
 
 export function parseMinHoursRules(form: URLSearchParams) {
   if (!form.has("minHoursEditor")) return undefined;
   return ruleValues(form).map(rule => ({
+    fromDate: rule.fromDate || undefined, toDate: rule.toDate || undefined,
     days: rule.days, period: rule.period, fromHour: numeric(rule.fromHour), toHour: numeric(rule.toHour), hours: numeric(rule.hours),
   }));
 }
