@@ -181,7 +181,10 @@ export async function sourcePrograms(section: EditorialSection, existing: Editor
   if (section === "cruises") {
     for (const slug of yachtCoverSlugs) {
       const item = rows.get(slug);
-      if (item) rows.set(slug, { ...item, image: "yacht-cruise-" + slug });
+      if (!item) continue;
+      const image = "yacht-cruise-" + slug;
+      const placePhotos = item.placePhotos?.map(photo => photoKey(photo) === photoKey(item.image) ? image : photo);
+      rows.set(slug, { ...item, image, placePhotos });
     }
   }
   return [...rows.values()];
