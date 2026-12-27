@@ -134,6 +134,17 @@ export async function verifyNewsAdmin({ browser, base, password }) {
     await media.locator(".asset-list").getByRole("button", { name: "Выбрать фото" }).click();
     await expect(editor.getByRole("img", { name: "Фото маршрута" })).toBeVisible();
     await expect(admin).toHaveURL(base + "/admin?section=news&new=1");
+    await editor.press("Control+End");
+    await editor.press("Enter");
+    admin.once("dialog", dialog => dialog.accept('<iframe title="Панорама" src="https://player.example.org/view?id=42"></iframe>'));
+    await form.getByRole("button", { name: /Вставить iframe/ }).click();
+    const chooser = admin.waitForEvent("filechooser");
+    await form.getByRole("button", { name: /Загрузить 3D-тур/ }).click();
+    await (await chooser).setFiles({
+      name: "article-tour.zip", mimeType: "application/zip",
+      buffer: await readFile(new URL("./fixtures/article-tour.zip", import.meta.url)),
+    });
+    await expect(form.getByText("Тур добавлен", { exact: true })).toBeVisible();
     // Saving pasted HTML uses the same sanitizing path as imported articles.
     await form.getByRole("button", { name: "HTML", exact: true }).click();
     const body = form.locator("textarea[name=body]");
@@ -163,6 +174,11 @@ export async function verifyNewsAdmin({ browser, base, password }) {
     const guarded = await context.request.delete("/api/admin/uploads", { data: { url: coverUrl, confirm: coverUrl }, headers: { Origin: base } });
     assert.equal(guarded.status(), 409, "Медиатека разрешила удалить обложку сохранённой статьи");
     await expect(article.locator(".news-prose").getByRole("img", { name: "Фото маршрута" })).toBeVisible();
+    await expect(article.locator('.news-prose iframe[src^="https://player.example.org/"]')).toHaveCount(1);
+    const tour = article.locator('.news-prose iframe[src^="/tour-assets/"]');
+    await expect(tour).toHaveAttribute("src", /index.htm.*cors=1/);
+    await tour.scrollIntoViewIfNeeded();
+    await expect(tour.contentFrame().locator("body")).toContainText("Tour preview");
     await expect(article.locator('.news-prose [data-news-block="piers"] iframe')).toHaveAttribute("title", "Карта причалов");
     await article.locator(".news-prose summary").click();
     await expect(article.getByText("В полдень.")).toBeVisible();

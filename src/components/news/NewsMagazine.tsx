@@ -22,7 +22,7 @@ export function NewsMagazine({ articles, children, language, query = "" }: { art
   const recent = articles.slice(0, 7);
   return <div className="bg-paper pt-[calc(var(--header-h)+clamp(8px,2vw,24px))] pb-[clamp(56px,8vw,115px)] text-ink [&_a:hover]:text-brand-hover">
     <div className="mx-auto w-[min(1320px,calc(100%_-_2*var(--pad)))]">
-      <div className="flex items-center justify-between gap-x-6 gap-y-2 border-b border-rule py-2 max-[820px]:flex-col max-[820px]:items-stretch">
+      <div className="flex items-center justify-between gap-x-6 gap-y-2 border-b-2 border-[#b9945e] bg-[#123e49] px-4 py-2 text-white [&_a:hover]:!text-[#ffe1aa] [&_input]:border-[#93b5bc] [&_input]:text-white [&_input]:placeholder:text-[#d4e4e6] [&_button]:border-[#ebcea2] [&_button]:text-[#ffe1aa] max-[820px]:flex-col max-[820px]:items-stretch">
         <nav className="flex flex-wrap items-center gap-x-[clamp(12px,1.65vw,24px)] text-[13px] font-bold max-[600px]:flex-nowrap max-[600px]:overflow-x-auto max-[600px]:whitespace-nowrap [&_a]:py-[7px]" aria-label={copy.rubrics}>
           <Link href={localized(language, "/news")}>{copy.all}</Link>
           {newsRubrics(articles).map(category => <Link key={category} href={localized(language, `/news/category/${category}`)}>{copy.categories[category]}</Link>)}
@@ -71,7 +71,7 @@ export function NewsCard({ article, language, layout = "default", priority = fal
     </Link>
     <div className="min-w-0">
       <div className={`mb-2 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] ${layout === "feed" ? "mt-0.5 max-[600px]:mt-2" : "mt-3.5"}`}>
-        {article.categories.slice(0, 2).map(key => <Link key={key} className="font-[750] tracking-[.06em] uppercase" href={localized(language, `/news/category/${key}`)}>{copy.categories[key]}</Link>)}
+        {article.categories.slice(0, 2).map(key => <Link key={key} className="rounded-sm bg-[#215963] px-2 py-1 font-[750] tracking-[.06em] text-white uppercase hover:!text-[#ffe1aa] even:bg-[#88472e]" href={localized(language, `/news/category/${key}`)}>{copy.categories[key]}</Link>)}
         <time className="opacity-80" dateTime={article.publishedAt}>{newsDate(article.publishedAt, language)}</time>
       </div>
       <h3 className={`mt-1.5 mb-2.5 font-display font-normal leading-[1.12] tracking-[-.025em] wrap-anywhere ${cardTitles[layout]}`}>
@@ -91,7 +91,7 @@ export function NewsFrontPage({ articles, language }: { articles: NewsArticle[];
       <NewsFeature language={language}>
         {spotlight.map((article, index) => <NewsCard key={article.slug} article={article} language={language} layout="spotlight" priority={index === 0} />)}
       </NewsFeature>
-      <section className="min-w-0 border border-rule bg-news-tint px-4 pt-3 pb-4 shadow-[0_8px_24px_rgba(27,56,59,0.08)] min-[821px]:order-first tablet:px-3" aria-labelledby="news-fresh-title">
+      <section className="min-w-0 border border-[#c2dcd8] bg-gradient-to-br from-[#d6ebe6] to-[#f2f8f6] px-4 pt-3 pb-4 shadow-[0_8px_24px_rgba(27,56,59,0.08)] min-[821px]:order-first tablet:px-3" aria-labelledby="news-fresh-title">
         <h2 className="mb-4 flex min-h-10 items-center border-b border-rule font-display text-[27px] leading-none font-normal" id="news-fresh-title">{copy.fresh}</h2>
         <ul className="grid gap-3 min-[601px]:max-[820px]:grid-cols-2">
           {articles.slice(0, 4).map(article => <li key={article.slug}>
@@ -106,7 +106,7 @@ export function NewsFrontPage({ articles, language }: { articles: NewsArticle[];
         </ul>
       </section>
     </div>
-    {recommendations.length > 0 && <section className="my-7 border-y border-rule py-5" aria-labelledby="news-recommended-title">
+    {recommendations.length > 0 && <section className="my-7 border-t-[3px] border-[#b9945e] bg-[#f7efe0] px-4 py-5" aria-labelledby="news-recommended-title">
       <h2 className="mb-4 font-display text-[27px] leading-tight font-normal" id="news-recommended-title">{copy.recommendations}</h2>
       <div className="grid grid-cols-4 gap-x-5 gap-y-6 max-[820px]:grid-cols-2 max-[380px]:gap-x-3">
         {recommendations.map(article => <NewsCard key={article.slug} article={article} language={language} layout="compact" />)}
@@ -120,7 +120,7 @@ export async function NewsSidebar({ articles, language, directory = false }: { a
   const months = [...new Set(articles.map(article => article.publishedAt.slice(0, 7)))];
   const titles = new Map(articles.map(article => [article.slug, article.title]));
   const comments = await recentNewsComments([...titles.keys()]);
-  return <aside className="[&_section]:mb-6 [&_section]:border-t-2 [&_section]:border-brand-hover [&_section]:bg-news-tint [&_section]:px-4 [&_section]:pb-3 [&_section]:shadow-[0_6px_20px_rgba(27,56,59,0.06)] [&_h2]:my-3 [&_h2]:font-[Arial,sans-serif] [&_h2]:text-[13px] [&_h2]:leading-tight [&_h2]:font-semibold [&_h2]:tracking-[.115em] [&_h2]:uppercase [&_li]:border-b [&_li]:border-rule [&_li]:py-[9px] [&_li]:text-sm">
+  return <aside className="[&_section]:mb-6 [&_section]:border-t-2 [&_section]:border-brand-hover [&_section]:bg-[#e2f0ef] [&_section:nth-child(even)]:bg-[#f7efe0] [&_section:nth-child(even)]:border-[#a95d39] [&_section]:px-4 [&_section]:pb-3 [&_section]:shadow-[0_6px_20px_rgba(27,56,59,0.06)] [&_h2]:my-3 [&_h2]:font-[Arial,sans-serif] [&_h2]:text-[13px] [&_h2]:leading-tight [&_h2]:font-semibold [&_h2]:tracking-[.115em] [&_h2]:uppercase [&_li]:border-b [&_li]:border-rule [&_li]:py-[9px] [&_li]:text-sm">
     {directory && <section><h2>{copy.search}</h2><NewsSearch language={language} id="news-sidebar-search" /></section>}
     {directory && articles.length > 0 && <section><h2>{copy.rubrics}</h2><ul>
       {newsRubrics(articles).map(category => <li key={category}><Link href={localized(language, `/news/category/${category}`)}>{copy.categories[category]}</Link></li>)}
@@ -136,6 +136,6 @@ export async function NewsSidebar({ articles, language, directory = false }: { a
     {months.length > 0 && <section><h2>{copy.archive}</h2><ul>
       {months.map(month => <li key={month}><Link href={localized(language, `/news/archive/${month}`)}>{archiveMonth(month, language)}</Link></li>)}
     </ul></section>}
-    <Link className="flex justify-between bg-news-tint p-3.5 font-[750]" href={localized(language, "/arenda-yachty")}>{copy.fleet.yachts[0]} <span aria-hidden="true">↗</span></Link>
+    <Link className="flex justify-between bg-[#123e49] text-white hover:!text-[#ffe1aa] p-3.5 font-[750]" href={localized(language, "/arenda-yachty")}>{copy.fleet.yachts[0]} <span aria-hidden="true">↗</span></Link>
   </aside>;
 }

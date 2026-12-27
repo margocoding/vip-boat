@@ -1,4 +1,4 @@
-import { cityRoutes, yachtCruises } from "./water-programs";
+import { cityRoutes } from "./water-programs";
 import type { Language } from "./locale";
 import type { CatalogCopy } from "./types";
 import { moscowCruiseMedia } from "./showcase";
@@ -6,6 +6,7 @@ import { occasionPages } from "./occasions";
 
 type Localized = Record<Language, string>;
 export type EditorialCard = CatalogCopy & {
+  cruiseType?: "" | "yachts" | "retro-teplohods";
   slug: string;
   image: string;
   name: Localized;
@@ -139,7 +140,6 @@ export const editorial: Record<EditorialSection, { title: Localized; description
           zh: "床上用品和毛巾\n饮用水、茶和咖啡\n桌游",
         },
       },
-      ...yachtCruises,
     ] satisfies EditorialCard[],
   },
 };
@@ -165,3 +165,16 @@ export const documentPreviews: Record<string, string> = {
   "analytics-consent": "Отдельное добровольное согласие на Google Analytics 4: состав данных, получатель, трансграничная передача, сроки и порядок отзыва.",
   "ai-content-agreement": "В подписях к схемам, виртуальным турам и видео указано, какое судно или причал показаны. Вопрос о конкретном материале можно задать менеджеру.",
 };
+
+export const cruiseGroups = {
+  yachts: { ru: "Круизы на яхте", en: "Yacht cruises", zh: "游艇巡航" },
+  "retro-teplohods": { ru: "Круизы на ретро-теплоходах", en: "Vintage ship cruises", zh: "复古客轮巡航" },
+};
+
+export function isCruiseGroup(slug?: string): slug is keyof typeof cruiseGroups {
+  return !!slug && Object.hasOwn(cruiseGroups, slug);
+}
+
+export function cruiseGroup(item: EditorialCard) {
+  return item.cruiseType || (["ladoga", "politruk-bocharov"].includes(item.slug) ? "retro-teplohods" : "yachts");
+}

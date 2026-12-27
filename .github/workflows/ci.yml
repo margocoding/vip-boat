@@ -35,6 +35,11 @@ jobs:
         with:
           fetch-depth: 0
 
+      - name: Restore verified site media
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/restore-media.mjs
+
       - name: Check GigaChat certificates in the runtime image
         run: |
           docker build --target runtime -t vip-boat-runtime .

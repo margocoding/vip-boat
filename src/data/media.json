@@ -1145,6 +1145,54 @@
         ]
       },
       "source": "https://nauyachts.com/upload/iblock/bbc/6ns6cyg2t9m1ou988i6sqqns190isk7b.jpg"
+    },
+    "yacht-cruise-valaam": {
+      "variants": {
+        "480": [
+          "/media/yacht-cruise-valaam-480.webp",
+          270
+        ],
+        "800": [
+          "/media/yacht-cruise-valaam-800.webp",
+          450
+        ],
+        "1440": [
+          "/media/yacht-cruise-valaam-1440.webp",
+          810
+        ]
+      }
+    },
+    "yacht-cruise-kizhi": {
+      "variants": {
+        "480": [
+          "/media/yacht-cruise-kizhi-480.webp",
+          270
+        ],
+        "800": [
+          "/media/yacht-cruise-kizhi-800.webp",
+          450
+        ],
+        "1440": [
+          "/media/yacht-cruise-kizhi-1440.webp",
+          810
+        ]
+      }
+    },
+    "yacht-cruise-sankt-peterburg-moskva": {
+      "variants": {
+        "480": [
+          "/media/yacht-cruise-sankt-peterburg-moskva-480.webp",
+          270
+        ],
+        "800": [
+          "/media/yacht-cruise-sankt-peterburg-moskva-800.webp",
+          450
+        ],
+        "1440": [
+          "/media/yacht-cruise-sankt-peterburg-moskva-1440.webp",
+          810
+        ]
+      }
     }
   }
 }

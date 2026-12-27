@@ -1,22 +1,22 @@
+import { articleFrameUrl } from "./article-frame.ts";
 import sanitizeHtml from "sanitize-html";
 import { newsImage } from "./media-urls.ts";
 
 function articleMedia(tag: string, attrs: Record<string, string>): { tagName: string; attribs: Record<string, string> } {
   const invalid = { tagName: tag, attribs: {} };
   try {
-    const url = new URL(attrs.src);
-    if (url.protocol !== "https:" || url.username || url.password) return invalid;
+    const src = tag === "iframe" ? articleFrameUrl(attrs.src) : attrs.src;
+    if (!src) return invalid;
+    const url = new URL(src, "https://local.invalid");
+    if ((tag === "video" && url.protocol !== "https:") || url.username || url.password) return invalid;
     if (tag === "video") {
       if (url.origin !== "https://storage.yandexcloud.net" || !/^\/vip-boat-images\/.+\.mp4$/i.test(url.pathname)) return invalid;
       return { tagName: tag, attribs: { src: url.href, controls: "", preload: "none", playsinline: "" } };
     }
-    const isMap = url.origin === "https://yandex.ru" && url.pathname === "/map-widget/v1/";
-    const isVideo = url.origin === "https://vk.com" && url.pathname === "/video_ext.php";
-    const isYoutube = ["www.youtube.com", "www.youtube-nocookie.com"].includes(url.hostname) && /^\/embed\/[\w-]{11}$/.test(url.pathname);
-    const isTour = url.origin === "https://3dmytour.ru" && url.pathname.startsWith("/3d/");
-    if (!isMap && !isVideo && !isYoutube && !isTour) return invalid;
-    if (isVideo) url.searchParams.delete("autoplay");
-    return { tagName: tag, attribs: { src: url.href, title: isMap ? "Карта причалов" : isTour ? "3D-тур" : "Видео к статье", loading: "lazy", allowfullscreen: "" } };
+    const map = url.origin === "https://yandex.ru" && url.pathname === "/map-widget/v1/";
+    const tour = src.startsWith("/tour-assets/") || url.hostname === "3dmytour.ru";
+    const title = map ? "Карта причалов" : tour ? "3D-тур" : attrs.title?.trim().slice(0, 150) || "Медиа к статье";
+    return { tagName: tag, attribs: { src, title, loading: "lazy", allowfullscreen: "", referrerpolicy: "strict-origin-when-cross-origin" } };
   } catch {
     return invalid;
   }
@@ -30,7 +30,7 @@ export function cleanArticle(html: string) {
     allowedAttributes: { a: ["href", "rel"], img: ["src", "alt", "title", "width", "height", "loading", "decoding"],
       section: [{ name: "data-news-block", values: ["catering", "promotion", "piers"] }],
       h2: [{ name: "data-news-fleet", values: ["yachts", "boats", "ships", "banquet"] }],
-      iframe: ["src", "title", "loading", "allowfullscreen"], video: ["src", "controls", "preload", "playsinline"],
+      iframe: ["src", "title", "loading", "allowfullscreen", "referrerpolicy"], video: ["src", "controls", "preload", "playsinline"],
       th: ["colspan", "rowspan", "scope"], td: ["colspan", "rowspan"], ol: ["start"] },
     allowedSchemes: ["https", "http", "mailto", "tel"],
     allowedSchemesByTag: { img: ["https"] },

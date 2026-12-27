@@ -10,3 +10,6 @@ next-env.d.ts
 /public/admin-workspace.css
 /public/admin-news-editor.js
 /.cache/
+
+# Restored from the site-media-v1 release
+/public/media/

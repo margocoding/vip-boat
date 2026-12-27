@@ -302,6 +302,16 @@ try {
           : "/en/" + group + "/new";
     const text = await (await call(path)).text();
     assert.ok(text.includes(typeof row.name === "string" ? row.name : row.name.en), path);
+    if (group === "cruises") {
+      const updated = await json("/api/admin/cruises/new", "PATCH", {
+        cruiseType: "yachts", name: { ...name, ru: "Тестовый круиз по Неве" },
+      }, version(a.revision));
+      const yachts = await (await call("/cruises/yachts")).text();
+      assert.ok(yachts.includes("Тестовый круиз по Неве"));
+      assert.ok(!(await (await call("/cruises/retro-teplohods")).text()).includes("Тестовый круиз по Неве"));
+      await json("/api/admin/cruises/new", "DELETE", undefined, version(updated.revision));
+      continue;
+    }
     await json("/api/admin/" + group + "/new", "DELETE", undefined, version(a.revision));
     assert.equal((await call("/api/v1/" + group + "/new")).status, 404);
   }

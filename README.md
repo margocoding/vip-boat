@@ -149,3 +149,7 @@ npm run sale:import
 Команда читает `scripts/data/sale-yachts.json`, скачивает фото и схемы палуб, сжимает их в WebP (1600 px и 480 px) в `public/media/sale/<адрес>/` и пишет миграцию `prisma/migrations/0007_sale_yachts/migration.sql`. Переводы описаний лежат в `scripts/translations/sale-yachts.json`, характеристики, цены и названия палуб переводятся автоматически. Уже скачанные файлы повторно не загружаются. Для следующей партии укажите другой файл и новую миграцию: `node scripts/import-sale-yachts.mjs путь/к/файлу.json --out prisma/migrations/0008_sale_yachts_2/migration.sql`.
 
 Если миграция с переводами уже применена на рабочей базе, исправленные переводы выпускают новой миграцией, которая перезаписывает старые: `npm run catalog:translate:fix` пишет `prisma/migrations/0008_catalog_translations_fix`. Правки менеджеров в админке она не трогает: они хранятся в карточках отдельно.
+
+## Фотографии и видео каталога
+
+После клонирования выполните npm run media:restore перед сборкой, запуском сайта или Docker. Нужен tar и доступ к GitHub через Git Credential Manager либо GH_TOKEN с правом чтения содержимого репозитория. Архив site-media-v1 проверяется по SHA-256. Существующие файлы пропускаются. Для новой версии архива обновите ID и контрольную сумму в scripts/restore-media.mjs. CI и CD восстанавливают файлы автоматически.

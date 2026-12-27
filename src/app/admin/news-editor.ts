@@ -1,3 +1,4 @@
+import { articleFrameUrl } from "../../lib/article-frame";
 import { Editor, Extension, Node } from "@tiptap/core";
 import StarterKit from "@tiptap/starter-kit";
 import Image from "@tiptap/extension-image";
@@ -147,18 +148,63 @@ if (form && input && host && picker) {
         ["youtube.com", "www.youtube.com", "m.youtube.com"].includes(address.hostname)
           ? address.searchParams.get("v") ?? address.pathname.match(/^\/embed\/([\w-]+)$/)?.[1] : null;
       if (!id || !/^[\w-]{11}$/.test(id)) throw new Error("invalid video");
-      chain().insertContent({ type: "articleFrame", attrs: { src: `https://www.youtube-nocookie.com/embed/${id}`, title: "Видео к статье" } }).run();
+      chain().insertContentAt(editor.state.selection.to, { type: "articleFrame", attrs: { src: `https://www.youtube-nocookie.com/embed/${id}`, title: "Видео к статье" } }).run();
     } catch { window.alert("Укажите корректную ссылку на видео YouTube."); }
   }, "YouTube");
-  button(insert, "Вставить 3D-тур", () => {
-    const value = window.prompt("Ссылка на 3D-тур 3dmytour.ru");
-    if (!value) return;
+  function insertFrame(value: string, title: string) {
+    const src = articleFrameUrl(value);
+    if (!src) throw new Error("Проверьте адрес вставки.");
+    chain().insertContentAt(editor.state.selection.to, { type: "articleFrame", attrs: { src, title } }).run();
+  }
+  function embedLink() {
+    const value = window.prompt("Вставьте ссылку или код <iframe> с адресом src");
+    if (!value?.trim()) return;
     try {
-      const address = new URL(value);
-      if (address.origin !== "https://3dmytour.ru" || !address.pathname.startsWith("/3d/")) throw new Error("invalid tour");
-      chain().insertContent({ type: "articleFrame", attrs: { src: address.href, title: "3D-тур" } }).run();
-    } catch { window.alert("Укажите ссылку на тур 3dmytour.ru/3d/."); }
-  }, "3D-тур");
+      const template = document.createElement("template");
+      if (value.trim().startsWith("<")) template.innerHTML = value;
+      const frame = template.content.querySelector("iframe[src]");
+      insertFrame(frame?.getAttribute("src") ?? value, frame?.getAttribute("title") || "Медиа к статье");
+    } catch { window.alert("Укажите ссылку HTTPS, HTTP или код iframe со ссылкой."); }
+  }
+  button(insert, "Вставить iframe по ссылке или коду", embedLink, "iframe");
+  const tourFile = document.createElement("input");
+  tourFile.type = "file";
+  tourFile.accept = ".zip,application/zip";
+  tourFile.hidden = true;
+  toolbar.after(tourFile);
+  const uploadTour = button(insert, "Загрузить 3D-тур из ZIP", () => tourFile.click(), "3D-тур · ZIP");
+  const progress = document.createElement("span");
+  progress.setAttribute("role", "status");
+  insert.append(progress);
+  tourFile.onchange = async () => {
+    const file = tourFile.files?.[0];
+    if (!file) return;
+    tourFile.value = "";
+    if (!/\.zip$/i.test(file.name) || file.size > 512 * 1024 * 1024) {
+      progress.textContent = "Выберите ZIP до 512 МБ с index.htm или index.html.";
+      return;
+    }
+    const position = editor.state.selection.to;
+    uploadTour.disabled = true;
+    progress.textContent = "Загружаем 3D-тур…";
+    const preventSave = (event: Event) => event.preventDefault();
+    form!.addEventListener("submit", preventSave, true);
+    try {
+      const response = await fetch("/api/admin/uploads", {
+        method: "POST", headers: { "X-File-Name": encodeURIComponent(file.name) }, body: file,
+      });
+      const asset = await response.json();
+      if (!response.ok || asset.type !== "application/zip") throw new Error(asset.error || "Проверьте архив тура.");
+      chain().setTextSelection(Math.min(position, editor.state.doc.content.size)).run();
+      insertFrame(asset.url, "3D-тур");
+      progress.textContent = "Тур добавлен";
+    } catch (error) {
+      progress.textContent = error instanceof Error ? error.message : "Ошибка загрузки тура";
+    } finally {
+      uploadTour.disabled = false;
+      form!.removeEventListener("submit", preventSave, true);
+    }
+  };
   const insertTable = () => chain().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run();
   const insertDivider = () => chain().setHorizontalRule().run();
   const table = button(insert, "Таблица", insertTable);
@@ -231,6 +277,8 @@ if (form && input && host && picker) {
     menuItem(contextFormatting, "Заголовок H" + level, () => chain().setHeading({ level }).run());
   }
   menuItem(contextInsert, "Ссылка", toggleLinkTools);
+  menuItem(contextInsert, "Вставить iframe", embedLink);
+  menuItem(contextInsert, "Загрузить 3D-тур", () => uploadTour.click());
   menuItem(contextInsert, "Вставить фото", () => openPicker("body"));
   const contextInsertTable = menuItem(contextInsert, "Вставить таблицу", insertTable);
   menuItem(contextInsert, "Разделитель", insertDivider);

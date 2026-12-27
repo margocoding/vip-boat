@@ -200,6 +200,7 @@ const sections: Partial<Record<Resource, Section[]>> = {
   catering: [...article, panel("Фото и видео", programPhotos, field("video", "Видеообзор программы"))],
   cruises: [...article,
     panel("Галерея круиза",
+      select("cruiseType", "Раздел круиза", { "": "По умолчанию", yachts: "Яхты", "retro-teplohods": "Ретро-теплоходы" }),
       select("mediaMode", "Если фото второй галереи или видео не заданы", { own: "Использовать только материалы этого круиза", shared: "Взять недостающие из раздела «Медиа и документы»" }),
       field("placePhotos", "Посещаемые места, по одной фотографии в строке", "lines"),
       ...cruiseCopy("galleryTitle", "Название второй галереи", "text"),
