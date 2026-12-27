@@ -63,8 +63,10 @@ async function SectionContent({ language, params }: SectionProps & { language: L
     <>
       <InteriorHeading home={home} title={copy.contact} />
       <div className="interior-content contact-page">
-        <a href={site.phoneHref}>{site.phone}</a>
-        {site.email && <a href={"mailto:" + site.email}>{site.email}</a>}
+        <div className="flex flex-wrap items-baseline gap-x-6 gap-y-2 [&>a]:break-all [&>a]:font-serif [&>a]:text-[clamp(28px,5vw,52px)]">
+          <a href={site.phoneHref}>{site.phone}</a>
+          {site.email && <a href={"mailto:" + site.email}>{site.email}</a>}
+        </div>
         <address className="not-italic">{site.legal.address}</address>
         {language === "ru" && <p>{site.legal.owner}</p>}
         <div className="editorial-actions">{site.socials.slice(0, 2).map(item => <a key={item.label} className="link-arrow" href={item.href}>{socialLabel(item.label, language)} ↗</a>)}</div>

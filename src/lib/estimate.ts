@@ -14,8 +14,10 @@ export type ExtraService = {
 };
 
 export type MinHoursRule = {
-  days: "all" | "weekend";
-  period: "any" | "season" | "peak";
+  days: "all" | "weekend" | "fri_sat" | "mon_thu";
+  period: "any" | "low" | "season" | "peak";
+  fromDate?: string;
+  toDate?: string;
   fromHour: number;
   toHour: number;
   hours: number;
@@ -152,9 +154,15 @@ export function minimumHours(config: RentalCalculator, date: string, hour: numbe
   const rates = calculatorRates(config);
   const season = seasonOf(date, rates);
   for (const rule of config.minHoursRules ?? []) {
+    if (rule.fromDate && date < rule.fromDate) continue;
+    if (rule.toDate && date > rule.toDate) continue;
     if (rule.days === "weekend" && !isWeekend(date)) continue;
+    const weekday = new Date(date + "T00:00:00.000Z").getUTCDay();
+    if (rule.days === "fri_sat" && ![5, 6].includes(weekday)) continue;
+    if (rule.days === "mon_thu" && ![1, 2, 3, 4].includes(weekday)) continue;
     if (rule.period === "peak" && season !== "peak") continue;
     if (rule.period === "season" && season !== "peak" && season !== "summer") continue;
+    if (rule.period === "low" && season !== "spring" && season !== "autumn") continue;
     if (!withinHours(hour, rule.fromHour, rule.toHour)) continue;
     minimum = Math.max(minimum, rule.hours);
   }
@@ -175,9 +183,9 @@ export function estimateRental(
   const { date, hour, hours, guests } = selection;
   if (
     !/^\d{4}-\d{2}-\d{2}$/.test(date) ||
-    !Number.isInteger(hour) ||
+    !Number.isInteger(hour * 2) ||
     hour < 0 ||
-    hour > 23 ||
+    hour > 23.5 ||
     !Number.isInteger(hours) ||
     hours < minimumHours(config, date, hour) ||
     hours > config.maxHours ||
@@ -199,11 +207,11 @@ export function estimateRental(
     const quantity = unit === "hour" ? hours : unit === "guest" ? guests : 1;
     return { id, label, en, zh, unit, unitPrice, quantity, price: unitPrice * quantity };
   });
-  firstHour.setUTCHours(hour);
+  firstHour.setUTCMinutes(hour * 60);
   const rates = calculatorRates(config);
   let hire = 0;
-  for (let offset = 0; offset < hours; offset++) {
-    hire += hourlyRate(vessel.price, new Date(firstHour.getTime() + offset * 3600000), rates);
+  for (let offset = 0; offset < hours * 2; offset++) {
+    hire += hourlyRate(vessel.price, new Date(firstHour.getTime() + offset * 1800000), rates) / 2;
   }
   const technicalTime = selection.technicalTime ? technicalTimeCharge(hire, hours, config) : 0;
   const food = Math.max(catering.minimum, catering.perGuest * guests);

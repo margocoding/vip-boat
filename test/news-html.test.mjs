@@ -24,3 +24,9 @@ test("archive embeds retain approved providers and discard arbitrary frames", ()
   assert.match(body, /<video .*controls/);
   assert.doesNotMatch(body, /autoplay|example\.org/);
 });
+
+test("articles retain YouTube videos and approved 3D tours", () => {
+  const body = cleanArticle('<iframe src="https://www.youtube-nocookie.com/embed/abcdefghijk"></iframe><iframe src="https://3dmytour.ru/3d/azimut62s/"></iframe>');
+  assert.match(body, /youtube-nocookie\.com\/embed\/abcdefghijk/);
+  assert.match(body, /3dmytour\.ru\/3d\/azimut62s/);
+});

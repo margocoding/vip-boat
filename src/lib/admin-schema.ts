@@ -21,7 +21,7 @@ const photo = required(1500).refine(
 );
 const optionalLink = z.union([z.literal(""), link]).optional();
 const optionalVideo = text(1500)
-  .refine((v) => !v || !!videoSource(v), "Нужен файл MP4/WebM или ссылка VK/RuTube.")
+  .refine((v) => !v || !!videoSource(v), "Нужен файл MP4/WebM или ссылка VK/RuTube/YouTube.")
   .optional();
 const photos = z.array(photo).max(100);
 const nonemptyPhotos = photos.min(1, "Добавьте хотя бы одну фотографию.");
@@ -238,7 +238,7 @@ export const saleSchema = z.strictObject({
 });
 export const mediaSchema = z.strictObject({
   social: optionalVideo,
-  reels: z.array(required(1500).refine((v) => !!videoSource(v), "Нужен файл MP4/WebM или ссылка VK/RuTube.")).max(12).optional(),
+  reels: z.array(required(1500).refine((v) => !!videoSource(v), "Нужен файл MP4/WebM или ссылка VK/RuTube/YouTube.")).max(12).optional(),
   reviews: text(1500)
     .refine((v) => {
       if (!v) return true;
@@ -325,12 +325,14 @@ export const pricingSchema = z
     banquetMinimum: fee,
 
     minHoursRules: z.array(z.strictObject({
-      days: z.enum(["all", "weekend"]),
-      period: z.enum(["any", "season", "peak"]),
-      fromHour: integer(0, 23),
-      toHour: integer(0, 24),
+      days: z.enum(["all", "weekend", "fri_sat", "mon_thu"]),
+      period: z.enum(["any", "low", "season", "peak"]),
+      fromDate: z.iso.date().optional(),
+      toDate: z.iso.date().optional(),
+      fromHour: z.number().min(0).max(23.5).multipleOf(0.5),
+      toHour: z.number().min(0).max(24).multipleOf(0.5),
       hours: integer(1, 24),
-    })).max(30).optional(),
+    }).refine(rule => !rule.fromDate || !rule.toDate || rule.fromDate <= rule.toDate, "Проверьте даты правила")).max(30).optional(),
     extras: z
       .array(serviceSchema)
       .max(maxCalculatorServices)
@@ -377,7 +379,7 @@ export type Lead = {
 };
 export const selectionSchema = z.strictObject({
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-  hour: integer(0, 23),
+  hour: z.number().min(0).max(23.5).multipleOf(0.5),
   hours: integer(1, 24),
   guests: integer(1, 1000),
   catering: z.enum(["none", "buffet", "banquet"]),

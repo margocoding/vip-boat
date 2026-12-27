@@ -6,6 +6,22 @@ import { elevatedHour, elevatedDate, elevatedTime, categoryRates } from "../src/
 const vessel = { price: 23_000, capacity: 50, configuration: { banquet: 35, buffet: 50 } };
 const selection = { date: "2027-06-17", hour: 16, hours: 2, guests: 8, catering: "none", extras: [] };
 
+test("minimum duration distinguishes Friday and Saturday from Sunday", () => {
+  const config = { ...defaultCalculator, minHours: 2, minHoursRules: [{ days: "fri_sat", period: "any", fromHour: 0, toHour: 24, hours: 3 }] };
+  assert.equal(minimumHours(config, "2027-06-18", 12), 3);
+  assert.equal(minimumHours(config, "2027-06-19", 12), 3);
+  assert.equal(minimumHours(config, "2027-06-20", 12), 2);
+});
+
+test("half-hour starts respect minimum duration and split hourly prices", () => {
+  const config = { ...defaultCalculator, minHours: 2, minHoursRules: [{ days: "all", period: "any", fromHour: 23.5, toHour: 10, hours: 3 }], rentalRates: { specialDates: [], hourlyPrices: [
+    { label: "daily", from: "01-01", to: "12-31", startHour: 0, endHour: 24, weekdayPrice: 30000, weekendPrice: 40000 },
+  ] } };
+  assert.equal(minimumHours(config, "2027-06-17", 23), 2);
+  assert.equal(minimumHours(config, "2027-06-17", 23.5), 3);
+  assert.equal(estimateRental(vessel, { ...selection, hour: 23.5, hours: 3 }, config).hire, 115000);
+});
+
 test("charters start at the next St Petersburg hour across days and years", () => {
   assert.equal(moscowRentalTime(new Date("2026-12-31T20:59:59Z")).date, "2026-12-31");
   assert.equal(moscowRentalTime(new Date("2026-12-31T21:00:00Z")).date, "2027-01-01");

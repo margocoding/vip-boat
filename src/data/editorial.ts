@@ -1,3 +1,4 @@
+import { cityRoutes, yachtCruises } from "./water-programs";
 import type { Language } from "./locale";
 import type { CatalogCopy } from "./types";
 import { moscowCruiseMedia } from "./showcase";
@@ -55,6 +56,7 @@ export const editorial: Record<EditorialSection, { title: Localized; description
         description: { ru: "Выход в залив с видами на город и акваторию Балтики. Подбираем судно под продолжительность и состав компании.", en: "Head out into the gulf for sweeping city and Baltic views. Choose a vessel to suit your group and itinerary.", zh: "出航前往芬兰湾，饱览城市和波罗的海景色。可按人数和行程选择船只。" },
         duration: { ru: "По запросу", en: "On request", zh: "按需安排" },
       },
+      ...cityRoutes,
     ] satisfies EditorialCard[],
   },
   catering: {
@@ -137,6 +139,7 @@ export const editorial: Record<EditorialSection, { title: Localized; description
           zh: "床上用品和毛巾\n饮用水、茶和咖啡\n桌游",
         },
       },
+      ...yachtCruises,
     ] satisfies EditorialCard[],
   },
 };
