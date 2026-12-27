@@ -194,6 +194,7 @@ export const editorialSchema = z.strictObject({
 const optionalPhoto = z.union([z.literal(""), photo]).optional();
 export const routeSchema = editorialSchema.extend({ video: optionalVideo, routeMap: optionalPhoto });
 export const cruiseSchema = routeSchema.extend({
+  cruiseType: z.enum(["", "yachts", "retro-teplohods"]).optional(),
   mediaMode: z.enum(["own", "shared"]).default("own"),
   placePhotos: photos.optional(), galleryPhotos: photos.optional(), galleryTitle: localized.optional(),
   cabinDescription: localized.optional(), included: localized.optional(),

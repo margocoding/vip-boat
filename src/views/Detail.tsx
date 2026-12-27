@@ -1,3 +1,4 @@
+import { isCruiseGroup } from "@/data/editorial";
 import { PageSchema } from "@/components/PageSchema";
 import { notFound, redirect } from "next/navigation";
 import { BoatDetail } from "@/components/rental/BoatDetail";
@@ -41,6 +42,7 @@ export async function detailMetadata(language: Language, params: DetailProps["pa
 export default async function Detail({ language, params }: DetailProps & { language: Language }) {
   const { section, slug } = await params;
   const schema = <PageSchema language={language} path={`/${section}/${slug}`} />;
+  if (section === "cruises" && isCruiseGroup(slug)) return <>{schema}<EditorialPage section={section} language={language} slug={slug} /></>;
   if (isFleetSection(section)) {
     const vessel = await findVessel(section, slug, language);
     if (vessel) return <>{schema}<BoatDetail vessel={vessel} language={language} /></>;

@@ -166,11 +166,23 @@ function program(card: CatalogCard, seed?: EditorialCard): EditorialCard {
   };
 }
 
+const yachtCoverSlugs = [
+  "valaam",
+  "kizhi",
+  "sankt-peterburg-moskva",
+];
+
 export async function sourcePrograms(section: EditorialSection, existing: EditorialCard[]) {
   const { cards } = await catalogSource();
   const rows = new Map(existing.map(item => [item.slug, item]));
   for (const card of cards) {
     if (card.section === section) rows.set(card.slug, program(card, rows.get(card.slug)));
+  }
+  if (section === "cruises") {
+    for (const slug of yachtCoverSlugs) {
+      const item = rows.get(slug);
+      if (item) rows.set(slug, { ...item, image: "yacht-cruise-" + slug });
+    }
   }
   return [...rows.values()];
 }

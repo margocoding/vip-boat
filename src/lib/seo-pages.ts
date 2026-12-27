@@ -1,3 +1,4 @@
+import { cruiseGroups, isCruiseGroup } from "@/data/editorial";
 import { cache } from "react";
 import { documents, documentPreviews, editorial, isEditorialSection, type EditorialSection } from "@/data/editorial";
 import { languages, localized, type Language } from "@/data/locale";
@@ -76,6 +77,9 @@ export const pageInfo = cache(async (language: Language, path: string): Promise<
   if (isEditorialSection(section) && !sub) {
     const collection = editorial[section];
     if (!slug) return { name: collection.title[language], description: collection.description[language], type: "CollectionPage" };
+    if (section === "cruises" && isCruiseGroup(slug)) {
+      return { name: cruiseGroups[slug][language], description: collection.description[language], type: "CollectionPage" };
+    }
     const item = (await editorialRows(section)).find(i => i.slug === slug);
     if (item && programShownIn(item, language)) return { name: item.name[language], description: item.description[language], image: item.image,
       price: item.priceFrom, draft: !item.published, legacy: language === "ru" ? await sourceSeo(path) : undefined };
@@ -125,6 +129,7 @@ export const pageDirectory = cache(async (): Promise<PageLink[]> => {
     for (const boat of boats) if (vesselShownIn(boat, language)) add(boat.href, vesselName(boat, language), false, !boat.published);
     for (const [section, entries] of sections) {
       add("/" + section, editorial[section].title[language]);
+      if (section === "cruises") for (const [key, title] of Object.entries(cruiseGroups)) add("/cruises/" + key, title[language]);
       for (const entry of entries) if (programShownIn(entry, language)) add("/" + section + "/" + entry.slug, entry.name[language], false, !entry.published);
     }
     for (const partner of partners) add("/catering/partners/" + partner.slug, partner.name, false, !partner.published);
