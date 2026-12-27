@@ -19,6 +19,11 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Restore verified site media
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/restore-media.mjs
+
       - name: Record migration checksum
         id: migration
         run: echo "sha=$(sha256sum prisma/migrations/0010_fixed_category_prices/migration.sql | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
@@ -89,4 +94,6 @@ jobs:
                 tail -n 10 || true
               exit "$status"
             }
+            compose_command exec -T app node node_modules/prisma/build/index.js migrate status
+            compose_command exec -T db psql -U postgres -d vip_boat -v ON_ERROR_STOP=1 -At -c "SELECT migration_name FROM _prisma_migrations WHERE finished_at IS NOT NULL AND rolled_back_at IS NULL ORDER BY migration_name"
             docker image prune -f
