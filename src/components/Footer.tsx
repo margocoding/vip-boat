@@ -83,8 +83,8 @@ export async function Footer({ language }: { language: Language }) {
       </div>
 
       <div className="footer__legal pt-6.5 border-t border-t-rule grid gap-2 text-xs text-muted">
-        <Link href={localized(language)} className="mb-[.35rem] inline-flex items-center gap-[.6rem] justify-self-start font-[Georgia,serif] text-[28px] leading-none font-normal tracking-[-.05em] text-[#142a33]">
-          <span className="size-[25px] shrink-0 bg-[url('/icon.png')] bg-contain bg-center bg-no-repeat" aria-hidden="true" />{site.name}
+        <Link href={localized(language)} className="mb-[.35rem] justify-self-start font-[Georgia,serif] text-[28px] leading-none font-normal tracking-[-.05em] text-[#142a33]">
+          {site.name}
         </Link>
         <p>© {site.name}, {new Date().getFullYear()}.</p>
         {language === "ru" && <p>{site.legal.owner} (ИНН {site.legal.inn}, ОГРНИП {site.legal.ogrnip})</p>}

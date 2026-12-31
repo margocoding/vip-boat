@@ -43,7 +43,7 @@ export async function pageMetadata(language: Language, path: string): Promise<Me
     title: { absolute: title }, description,
     robots: { index: isIndexable(info.noindex, config.indexing), follow: config.following === "follow" },
     alternates: { canonical, languages: alternates },
-    openGraph: { title, description, url: canonical, type: "website", siteName: "Rentmarine",
+    openGraph: { title, description, url: canonical, type: "website", siteName: "VipBoat",
       locale: { ru: "ru_RU", en: "en_GB", zh: "zh_CN" }[language], images: [{ url: image, alt: info.name }] },
     twitter: { card: "summary_large_image", title, description, images: [image] },
   };
@@ -60,11 +60,11 @@ export async function structuredPage(language: Language, path: string, previewDr
   const product = language === "ru" ? await sourceProductSchema(path) : undefined;
   const organization = new URL("/#organization", origin).href;
   if (path === "/" || product) graph.push({ "@type": "WebSite", "@id": new URL("/#website", origin).href,
-    url: origin.origin + "/", name: "Rentmarine", ...(product && { publisher: { "@id": organization } }) });
+    url: origin.origin + "/", name: "VipBoat", ...(product && { publisher: { "@id": organization } }) });
   if (product) {
     const site = await readSite();
-    graph.push({ "@type": ["LocalBusiness", "TravelAgency"], "@id": organization, name: "Rentmarine", url: origin.origin + "/",
-      telephone: site.phone, logo: new URL("/icon.png", origin).href, address: { "@type": "PostalAddress", addressCountry: "RU", addressLocality: site.city } });
+    graph.push({ "@type": ["LocalBusiness", "TravelAgency"], "@id": organization, name: "VipBoat", url: origin.origin + "/",
+      telephone: site.phone, address: { "@type": "PostalAddress", addressCountry: "RU", addressLocality: site.city } });
     page.breadcrumb = { "@id": canonical + "#breadcrumb" };
     const trail = [["Главная", origin.origin + "/"], [info.sectionName, new URL("/" + path.split("/")[1], origin).href], [info.name, canonical]];
     graph.push({ "@type": "BreadcrumbList", "@id": canonical + "#breadcrumb", itemListElement: trail.map(([name, item], i) => ({ "@type": "ListItem", position: i + 1, name, item })) });

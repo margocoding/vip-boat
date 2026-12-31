@@ -105,7 +105,7 @@ function page(group: PanelSection, title: string, content: string, status = 200,
   return new Response(
     '<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>' +
       escape(title) +
-      ' | Rentmarine</title><link rel="stylesheet" href="/admin-workspace.css"></head><body><a class="skip" href="#content" tabindex="0">Перейти к содержимому</a><header><a class="brand text-[22px] leading-none tracking-[0.1em] text-white whitespace-nowrap no-underline phone:text-[19px]" href="/admin">RENTMARINE</a><span>Панель управления</span>' +
+      ' | VipBoat</title><link rel="stylesheet" href="/admin-workspace.css"></head><body><a class="skip" href="#content" tabindex="0">Перейти к содержимому</a><header><a class="brand text-[22px] leading-none tracking-[0.1em] text-white whitespace-nowrap no-underline phone:text-[19px]" href="/admin">VIPBOAT</a><span>Панель управления</span>' +
       link("/", "Открыть сайт ↗", "site-link") +
       "</header>" +
       mobile +

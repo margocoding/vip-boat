@@ -59,7 +59,7 @@ export async function NewsArticlePage({ params, searchParams, language }: NewsAr
     mainEntityOfPage: { "@id": canonical + "#webpage" }, headline: article.title, description: newsSummary(article),
     image: new URL(article.image || "/media/hero-1200.webp", origin).href, datePublished: article.publishedAt,
     dateModified: article.updatedAt, author: { "@type": article.author === site.name ? "Organization" : "Person", name: article.author },
-    publisher: { "@type": "Organization", name: site.name, url: origin.href, logo: { "@type": "ImageObject", url: new URL("/icon.png", origin).href } },
+    publisher: { "@type": "Organization", name: site.name, url: origin.href },
     articleSection: article.categories.map(key => copy.categories[key]), wordCount: words, inLanguage: language === "zh" ? "zh-Hans" : language,
   };
   return <NewsMagazine articles={all} language={language}>

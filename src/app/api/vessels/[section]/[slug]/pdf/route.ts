@@ -35,8 +35,8 @@ export async function GET(_request: Request, { params }: { params: Promise<{ sec
 
   const doc = await PDFDocument.create();
   doc.registerFontkit(fontkit);
-  doc.setTitle(vessel.name + " | Rentmarine");
-  doc.setAuthor("Rentmarine");
+  doc.setTitle(vessel.name + " | VipBoat");
+  doc.setAuthor("VipBoat");
   const source = await readFile(join(process.cwd(), "public", "fonts", "manrope.ttf"));
   const font = await doc.embedFont(source, { subset: true });
   const page = doc.addPage([595.28, 841.89]);
@@ -48,7 +48,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ sec
   const headline = wrap(vessel.name, font, 32, width);
   const titleSize = headline.length > 2 || headline.some(line => font.widthOfTextAtSize(line, 32) > width) ? 23 : 32;
 
-  draw("Rentmarine", 780, 16, accent);
+  draw("VipBoat", 780, 16, accent);
   page.drawLine({ start: { x: left, y: 765 }, end: { x: left + width, y: 765 }, thickness: 1, color: accent });
   let y = 714;
   for (const title of wrap(vessel.name, font, titleSize, width).slice(0, 3)) {

@@ -1,7 +1,7 @@
 import { localized, locales, type Language } from "./locale";
 
 export const newsCopy = {
-  title: "Журнал Rentmarine",
+  title: "Журнал VipBoat",
   description: "Новости яхтинга, обзоры судов и идеи для прогулок по Петербургу и за его пределами.",
   search: "Поиск по журналу",
   rubrics: "Рубрики",

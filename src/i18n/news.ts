@@ -14,7 +14,7 @@ export const newsText = {
     mixedFleet: "Подобрать яхту или теплоход", pierMap: "Карта причалов", articleVideo: "Видео к статье",
   },
   en: {
-    title: "Rentmarine Journal", description: "Yachting news, boat reviews and ideas for trips in St Petersburg and beyond.", journal: "Journal", heading: "News and articles", feed: "Latest articles",
+    title: "VipBoat Journal", description: "Yachting news, boat reviews and ideas for trips in St Petersburg and beyond.", journal: "Journal", heading: "News and articles", feed: "Latest articles",
     search: "Search the journal", rubrics: "Categories", latest: "Recent articles", related: "Related articles", archive: "Archive", all: "All articles", previous: "Previous", next: "Next", empty: "No articles found.", rss: "RSS",
     categories: { yachts: "Yachts", boats: "Motorboats", ships: "Riverboats", regattas: "Sailing", marinas: "Marinas", industry: "Industry", events: "Events", guides: "On the water", catering: "Catering" },
     searchResults: "Search results", searchFor: (query: string) => `Results for “${query}”`, find: "Search", pagination: "Journal pages",
@@ -28,7 +28,7 @@ export const newsText = {
     mixedFleet: "Find a yacht or riverboat", pierMap: "Pier map", articleVideo: "Article video",
   },
   zh: {
-    title: "Rentmarine 游艇资讯", description: "游艇动态、船艇评测，以及圣彼得堡及周边的水上出游灵感。", journal: "资讯", heading: "新闻与文章", feed: "最新文章",
+    title: "VipBoat 游艇资讯", description: "游艇动态、船艇评测，以及圣彼得堡及周边的水上出游灵感。", journal: "资讯", heading: "新闻与文章", feed: "最新文章",
     search: "搜索资讯", rubrics: "分类", latest: "最新发布", related: "相关文章", archive: "归档", all: "所有文章", previous: "上一篇", next: "下一篇", empty: "未找到文章。", rss: "RSS",
     categories: { yachts: "游艇", boats: "快艇", ships: "游船", regattas: "帆船运动", marinas: "游艇码头", industry: "行业动态", events: "活动", guides: "水上指南", catering: "餐饮服务" },
     searchResults: "搜索结果", searchFor: (query: string) => `关于“${query}”的搜索结果`, find: "搜索", pagination: "资讯分页",

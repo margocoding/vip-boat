@@ -30,7 +30,7 @@ function date(value: unknown) {
 }
 
 export function leadSubject(lead: Lead) {
-  return lead.boat ? "Rentmarine · Заявка судовладельца" : "Rentmarine · Заявка на аренду";
+  return lead.boat ? "VipBoat · Заявка судовладельца" : "VipBoat · Заявка на аренду";
 }
 
 export function leadMessage(lead: Lead, adminUrl: string) {
