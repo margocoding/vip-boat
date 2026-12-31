@@ -101,7 +101,7 @@ const sections: Partial<Record<Resource, Section[]>> = {
       description,
       field("amenities", "Удобства, по одному в строке", "lines"),
       { ...field("catalogRating", "Оценка в каталоге от 1 до 5", "decimal"), range: [1, 5] },
-      select("companyReviews", "Отзывы о Rentmarine в карточке", { false: "Скрыть", true: "Показать" }),
+      select("companyReviews", "Отзывы о VipBoat в карточке", { false: "Скрыть", true: "Показать" }),
     ),
     fullCopy,
     vesselLanguage("en"),

@@ -100,7 +100,7 @@ async function translate(batch, language, attempt = 0) {
   const numericCopy = language === "zh"
     ? "原文的数字以 [N1] 等占位符表示。逐一完整保留占位符。占位符之外禁止加入阿拉伯数字。若原文使用文字表示月份、数量或时间，译文也须用汉字，例如四月、十一月、一小时。"
     : "Preserve each numbered placeholder exactly as written. Spell out numbers written in words in the source.";
-  const system = `You are a professional Rentmarine magazine translator. Translate each item from Russian to ${languages[language]}.
+  const system = `You are a professional VipBoat magazine translator. Translate each item from Russian to ${languages[language]}.
 Return only a JSON array with exactly ${batch.length} non-empty strings in the same order. Items may be consecutive parts of a sentence because of inline formatting. Use the other items for context but do not merge or shift them. ${numericCopy} Do not copy any Cyrillic. Transliterate boat models and personal names or use the standard Chinese name. Translate the given text in full, without comments or new facts.`;
   const answer = await complete(system, JSON.stringify(protectedText.map(item => item.phrase)), {
     model: process.env.GIGACHAT_MODEL, maxTokens: 7000,
@@ -165,7 +165,7 @@ const rows = prepared.map(({ article, languageJobs }) => {
   const source = Object.fromEntries([...fields, "body"].filter(field => article[field] !== undefined).map(field => [field, article[field]]));
   return `  (${literal("news-articles/" + article.slug)}, ${literal(JSON.stringify(source))}::jsonb, ${literal(JSON.stringify(payload))}::jsonb)`;
 });
-const sql = `-- English and Simplified Chinese translations of the Rentmarine archive.\nWITH translations(key, source, copy) AS (VALUES\n${rows.join(",\n")}\n)\nUPDATE vip_boat_records AS article\nSET payload = article.payload || (\n      jsonb_set(jsonb_set(translations.copy, '{en,published}', COALESCE(article.payload->'published', 'false'::jsonb)),\n        '{zh,published}', COALESCE(article.payload->'published', 'false'::jsonb))\n      - ARRAY(SELECT edition FROM jsonb_object_keys(article.payload) AS edition)\n    ),\n    revision = article.revision + 1\nFROM translations\nWHERE article.key = translations.key AND article.payload @> translations.source\n  AND NOT article.payload ?& ARRAY['en', 'zh'];\n`;
+const sql = `-- English and Simplified Chinese translations of the VipBoat archive.\nWITH translations(key, source, copy) AS (VALUES\n${rows.join(",\n")}\n)\nUPDATE vip_boat_records AS article\nSET payload = article.payload || (\n      jsonb_set(jsonb_set(translations.copy, '{en,published}', COALESCE(article.payload->'published', 'false'::jsonb)),\n        '{zh,published}', COALESCE(article.payload->'published', 'false'::jsonb))\n      - ARRAY(SELECT edition FROM jsonb_object_keys(article.payload) AS edition)\n    ),\n    revision = article.revision + 1\nFROM translations\nWHERE article.key = translations.key AND article.payload @> translations.source\n  AND NOT article.payload ?& ARRAY['en', 'zh'];\n`;
 mkdirSync(dirname(values.out), { recursive: true });
 writeFileSync(values.out, sql);
 console.log(`Translations ready for ${prepared.length} articles in ${values.out}`);

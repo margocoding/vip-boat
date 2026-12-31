@@ -58,14 +58,14 @@ export default async function SiteLayout({ children, language }: { children: Rea
   await connection();
   if (language === "ru") preload("/fonts/manrope-cyrillic.woff2", fontPreload);
   preload("/fonts/manrope-latin.woff2", fontPreload);
-  const { name, phone, phoneHref, socials } = await readSite();
+  const { phone, phoneHref, socials } = await readSite();
   return (
     <html lang={language === "zh" ? "zh-Hans" : language}>
       <body>
         <script dangerouslySetInnerHTML={{ __html: earlyMedia }} />
         <a className="skip-link" href="#main-content">{t(language).common.skip}</a>
         <EnquireProvider language={language}>
-          <Header language={language} site={{ name, phone, phoneHref, socials }} />
+          <Header language={language} site={{ phone, phoneHref, socials }} />
           <main id="main-content" tabIndex={-1}>{children}</main>
           <CookieConsent language={language} />
           <Footer language={language} />

@@ -73,7 +73,7 @@ export async function verifyChat({ base, password, provider, smtpMessages, resta
   const staff = await browser.newContext({ baseURL: base, httpCredentials: { username: "admin", password }, ignoreHTTPSErrors });
   const visitor = await customer.newPage(), admin = await staff.newPage();
   const clientTraffic = watchChat(visitor), adminTraffic = watchChat(admin);
-  const dialog = visitor.getByRole("dialog", { name: "Чат Rentmarine" });
+  const dialog = visitor.getByRole("dialog", { name: "Чат VipBoat" });
   const input = dialog.getByRole("textbox", { name: "Сообщение" });
   const inbox = "/admin?section=chat";
   const setPrompt = async () => {

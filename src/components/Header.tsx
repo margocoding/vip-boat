@@ -11,7 +11,9 @@ import { socialLabel, t } from "@/i18n/messages";
 import { useEnquire } from "./EnquireProvider";
 import { trackWordmarkContrast } from "./wordmarkContrast";
 
-export function Header({ language, site }: { language: Language; site: Pick<typeof siteDefaults, "name" | "phone" | "phoneHref" | "socials"> }) {
+const wordmark = "VIP BOAT";
+
+export function Header({ language, site }: { language: Language; site: Pick<typeof siteDefaults, "phone" | "phoneHref" | "socials"> }) {
   const [menu, setMenu] = useState(false);
   const bar = useRef<HTMLElement>(null);
   const logo = useRef<HTMLAnchorElement>(null);
@@ -24,7 +26,7 @@ export function Header({ language, site }: { language: Language; site: Pick<type
 
   useEffect(() => {
     if (logo.current) return trackWordmarkContrast(logo.current);
-  }, [site.name]);
+  }, []);
 
   useEffect(() => {
     const header = bar.current;
@@ -102,12 +104,12 @@ export function Header({ language, site }: { language: Language; site: Pick<type
             </nav>
           </div>
 
-          <Link href={localized(language)} ref={logo} className="logo header-logo relative grid place-items-center min-h-12 border border-white text-ink leading-none whitespace-nowrap" aria-label={site.name} prefetch={false}>
-            <span className="header-logo__label" aria-hidden="true">{site.name}</span>
+          <Link href={localized(language)} ref={logo} className="logo header-logo relative grid place-items-center min-h-12 border border-white text-ink leading-none whitespace-nowrap" aria-label={wordmark} prefetch={false}>
+            <span className="header-logo__label" aria-hidden="true">{wordmark}</span>
             <canvas className="header-logo__contrast" aria-hidden="true" />
             <svg className="header-logo__plate" aria-hidden="true" focusable="false">
               <defs>
-                <text id="vip-boat-glyphs" x="50%" y="50%" dy=".33em" textAnchor="middle">{site.name}</text>
+                <text id="vip-boat-glyphs" x="50%" y="50%" dy=".33em" textAnchor="middle">{wordmark}</text>
                 <mask id="vip-boat-cutout" maskUnits="userSpaceOnUse" x="0" y="0" width="100%" height="100%">
                   <rect width="100%" height="100%" fill="white" />
                   <use href="#vip-boat-glyphs" fill="black" />

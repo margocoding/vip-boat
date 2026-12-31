@@ -5,7 +5,7 @@ export const supplementary = {
   "prodazha-yacht": { title: "Продажа яхт", description: "Подбор яхты, организация осмотра и сопровождение сделки." },
   "fotosessiya-na-yachte": { title: "Фотосессия на яхте", description: "Прогулка с фотографом по Неве и каналам или выход в Финский залив." },
   news: { title: "Новости", description: "Новости навигации, события на воде и рекомендации для прогулок." },
-  sudovladeltsam: { title: "Судовладельцам", description: "Предложите судно для размещения в каталоге Rentmarine." },
+  sudovladeltsam: { title: "Судовладельцам", description: "Предложите судно для размещения в каталоге VipBoat." },
 };
 
 export const internationalHome = {

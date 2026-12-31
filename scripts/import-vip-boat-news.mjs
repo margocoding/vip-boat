@@ -25,7 +25,7 @@ const normalizedSlug = (path) => decodeURIComponent(path.split("/").filter(Boole
 const bySlug = new Map(Object.entries(pages)
   .filter(([, page]) => page?.content?.content?.info?.[0]?.delta?.ops?.length)
   .map(([url, page]) => [normalizedSlug(url), page.content]));
-const brands = text => text.replace(/\bvip[ ‑–-]boat\b(?![-.]\w)/gi, "Rentmarine");
+const brands = text => text.replace(/\bvip[ ‑–-]boat\b(?![-.]\w)/gi, "VipBoat");
 const fleetGroups = { 1: "yachts", 3: "ships", 7: "banquet", 15: "boats" };
 const wholeArticleBold = new Set(["arenda-katera-pochasovaya-spb", "teplohod-parohod-ili-korabl"]);
 const escapeText = text => String(text).replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");

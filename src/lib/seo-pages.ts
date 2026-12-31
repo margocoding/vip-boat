@@ -93,7 +93,7 @@ export const pageInfo = cache(async (language: Language, path: string): Promise<
     return { name: text.name, description: summary || text.meta, image: item.image, draft: !item.published };
   }
   if (slug || sub) return;
-  if (section === "contacts") return { name: copy.contact, description: `${copy.contact} · Rentmarine · ${(await readSite()).phone}`, type: "ContactPage" };
+  if (section === "contacts") return { name: copy.contact, description: `${copy.contact} · VipBoat · ${(await readSite()).phone}`, type: "ContactPage" };
   if (section === "spasibo") return { name: t(language).enquiries.title, description: t(language).enquiries.received, noindex: true };
   if (section === "izbrannoe") return { name: copy.favorites, description: copy.favorites, noindex: true };
   if (section === "prodazha-yacht" || section === "sudovladeltsam") {
