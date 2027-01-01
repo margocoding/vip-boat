@@ -260,6 +260,7 @@ test("the logo inverts only overlapping type and dark UI, including where both c
       });
     }
     await page.evaluate(top => scrollTo({ top, behavior: "instant" }), top);
+    // A pair of full-density WebKit captures can itself take more than five seconds.
     await expect(async () => {
       const unpaint = await page.addStyleTag({ content: ".header {opacity:0!important;transition:none!important}" });
       await expect(page.getByRole("banner")).toHaveCSS("opacity", "0");
@@ -297,6 +298,6 @@ test("the logo inverts only overlapping type and dark UI, including where both c
         expect(totals[source], source).toBeGreaterThan(5);
         expect(matches[source] / totals[source], JSON.stringify({ top, source, totals, matches })).toBeGreaterThan(.9);
       }
-    }).toPass({ timeout: 5000, intervals: [60, 120] });
+    }).toPass({ timeout: 15000, intervals: [60, 120] });
   }
 });
