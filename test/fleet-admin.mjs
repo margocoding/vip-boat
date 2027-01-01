@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import { chromium, devices, expect } from "@playwright/test";
 import sharp from "sharp";
 
@@ -187,5 +188,38 @@ export async function verifyFleetAndPhotoControls({ base, password, json, call, 
     await expect(remove()).toHaveCount(0);
     assert.equal((await fetch(base + file.url)).status, 404);
     await json(vesselApi, "PATCH", { images: [...vessel.images, file.url] }, version(unlinked.revision), 409);
+
+    // The article tests use the original ZIP. Add a valid ZIP comment to
+    // upload an independent package with a different content hash.
+    const zip = await readFile(new URL("./fixtures/article-tour.zip", import.meta.url));
+    const comment = Buffer.from("media deletion test");
+    const tourZip = Buffer.concat([zip, comment]);
+    tourZip.writeUInt16LE(comment.length, zip.length - 2);
+    const video = await readFile(new URL("./layout/fixtures/square.mp4", import.meta.url));
+    for (const [filename, bytes, button, heading, keep, done] of [
+      ["Проверка удаления видео.mp4", video, "Удалить видео", "Удалить видео?", "Оставить видео", "Видео удалено."],
+      ["Проверка удаления тура.zip", tourZip, "Удалить 3D-тур", "Удалить 3D-тур?", "Оставить 3D-тур", "3D-тур удалён."],
+    ]) {
+      const uploaded = await context.request.post("/api/admin/uploads", {
+        data: bytes, headers: { "X-File-Name": encodeURIComponent(filename) },
+      });
+      assert.equal(uploaded.status(), 201);
+      const asset = await uploaded.json();
+      await page.goto("/admin?section=media&assetQuery=" + encodeURIComponent(filename));
+      const removeAsset = page.getByRole("button", { name: button + " · " + filename });
+      const dialog = page.getByRole("dialog", { name: heading });
+      await removeAsset.click();
+      await expect(dialog.getByText(filename)).toBeVisible();
+      await expect(dialog.locator("img")).toBeHidden();
+      await dialog.getByRole("button", { name: keep }).click();
+      await expect(removeAsset).toBeVisible();
+      assert.equal((await fetch(base + asset.url)).status, 200);
+      await removeAsset.click();
+      await dialog.getByRole("button", { name: "Удалить файл" }).click();
+      await expect(dialog).toBeHidden();
+      await expect(page.getByText(done)).toBeVisible();
+      await expect(removeAsset).toHaveCount(0);
+      assert.equal((await fetch(base + asset.url)).status, 404);
+    }
   } finally { await browser.close(); }
 }

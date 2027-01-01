@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { defaultCalculator, estimateRental, minimumHours, moscowRentalTime, nextRentalStart } from "../src/lib/estimate.ts";
+import { applyVesselCalculatorOverrides, defaultCalculator, estimateRental, minimumHours, moscowRentalTime, nextRentalStart } from "../src/lib/estimate.ts";
 import { elevatedHour, elevatedDate, elevatedTime, categoryRates } from "../src/lib/vessel-rates.ts";
 
 const vessel = { price: 23_000, capacity: 50, configuration: { banquet: 35, buffet: 50 } };
@@ -146,4 +146,62 @@ test("technical time is optional and charged at half the average fixed hourly pr
   const trip = {...selection,hour:11,hours:2};
   assert.equal(estimateRental(vessel,trip,config).technicalTime,0);
   assert.equal(estimateRental(vessel,{...trip,technicalTime:true},config).technicalTime,9000);
+});
+
+
+test("individual ship duration rules replace group rules, and cleaning fees inherit or override independently", () => {
+  const category = {
+    ...defaultCalculator,
+    minHours: 3,
+    minHoursRules: [{days:"weekend", period:"any", fromHour:0, toHour:24, hours:4}],
+    extras: [...defaultCalculator.extras, { id:"extra-123", label:"Уборка после рейса", price:6000, unit:"booking", enabled:true }],
+  };
+  const date = "2027-06-18";
+  const privateRules = [
+    {days:"fri_sat", period:"peak", fromDate:"2027-06-15", toDate:"2027-06-20", fromHour:23.5, toHour:8, hours:3},
+  ];
+  const rates = { specialDates: [], hourlyPrices: [
+    { label:"Сезон данного судна", season:"peak", from:"06-10", to:"06-25", startHour:0, endHour:24, weekdayPrice:27000, weekendPrice:29000 },
+  ]};
+  const single = { ...applyVesselCalculatorOverrides(category, { duration:{minHours:2,minHoursRules:privateRules}, cleaningPrice:2500 }), rentalRates:rates };
+  const double = applyVesselCalculatorOverrides(category, { duration:{minHours:4,minHoursRules:[]}, cleaningPrice:9000 });
+  assert.equal(minimumHours(category,date,12),4);
+  assert.equal(minimumHours(single,date,12),2);
+  assert.equal(minimumHours(single,date,23.5),3);
+  assert.equal(minimumHours(single,"2027-06-25",23.5),2);
+  assert.equal(minimumHours(double,date,12),4);
+  const trip = {...selection,date,hour:12,hours:2,extras:["extra-123"]};
+  assert.equal(estimateRental(vessel,trip,single).extras[0].price,2500);
+  assert.equal(estimateRental(vessel,trip,double),null);
+  assert.equal(estimateRental(vessel,{...trip,hours:4},double).extras[0].price,9000);
+  assert.equal(estimateRental(vessel,{...trip,hours:4},category).extras[0].price,6000);
+  assert.equal(single.extras.filter(s => s.label === "Уборка после рейса").length,1);
+  assert.equal(applyVesselCalculatorOverrides(category,null),category);
+  const zero = applyVesselCalculatorOverrides(defaultCalculator, { cleaningPrice:0 });
+  assert.equal(estimateRental(vessel,{...trip,extras:["cleaning"]},zero).extras[0].price,0);
+});
+
+test("odd hourly tariffs at half-hour boundaries keep the quote in whole rubles", () => {
+  const config = { ...defaultCalculator, rentalRates: {specialDates:[], hourlyPrices:[
+    { label:"daily", from:"01-01", to:"12-31", startHour:0, endHour:24, weekdayPrice:30001, weekendPrice:40000 },
+  ]}};
+  const quote = estimateRental(vessel, {...selection, hour:23.5, hours:3}, config);
+  assert.equal(quote.hire,115001);
+  assert.equal(quote.total,115001);
+  assert.ok(Number.isInteger(quote.total));
+});
+
+test("a ship's exact-year seasonal price dates also apply to its duration rules", () => {
+  const config = {
+    ...defaultCalculator,
+    rentalRates:{specialDates:[],hourlyPrices:[
+      {label:"Средний сезон",season:"summer",from:"2027-06-01",to:"2027-06-20",startHour:0,endHour:24,weekdayPrice:25000,weekendPrice:25000},
+      {label:"Высокий сезон",season:"peak",from:"2027-06-21",to:"2027-07-15",startHour:0,endHour:24,weekdayPrice:30000,weekendPrice:30000},
+    ]},
+    minHoursRules:[{days:"all",period:"summer",fromHour:0,toHour:24,hours:3},{days:"all",period:"peak",fromHour:0,toHour:24,hours:5}],
+  };
+  assert.equal(minimumHours(config,"2027-06-01",12),3);
+  assert.equal(minimumHours(config,"2027-06-21",12),5);
+  assert.equal(minimumHours(config,"2028-06-01",12),1);
+  assert.equal(estimateRental(vessel,{...selection,date:"2027-06-21",hours:5},config).hire,150000);
 });

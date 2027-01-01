@@ -528,7 +528,8 @@ button.featured__feedback { @apply min-h-11 cursor-pointer; }
 .cruise-detail .vessel-plans { margin-top: clamp(32px, 5vw, 70px); }
 .route-media { align-self: start; }
 .route-media__frame > a, .editorial-feature .route-media__frame .photo { @apply block size-full aspect-auto; }
-.route-media__frame img { @apply object-contain; }
+.route-media__frame img { @apply object-cover; }
+.route-media__frame[data-map] img { @apply object-contain; }
 .route-media__choices button {
   @apply min-h-11 py-2 px-3.5 bg-transparent text-muted;
   border: 0;

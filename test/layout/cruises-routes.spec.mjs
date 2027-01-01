@@ -94,6 +94,30 @@ test("a route plays the saved video, then opens its scheme and stops the video",
   await expect(media.getByRole("button", { name: "Смотреть видео", exact: true })).toBeVisible();
 });
 
+test("route cards use compact photos and expose a saved scheme without requiring a video", async ({ page }) => {
+  await page.goto("/routes");
+  const mapOnly = page.locator(".editorial-feature--route-card").filter({ has: page.getByRole("heading", { name: "Парадный Петербург", exact: true }) });
+  await expect(mapOnly.getByRole("button", { name: "Фотография" })).toHaveAttribute("aria-pressed", "true");
+  await expect(mapOnly.getByRole("button", { name: "Видеообзор маршрута" })).toHaveCount(0);
+  await mapOnly.getByRole("button", { name: "Схема маршрута" }).click();
+  await expect(mapOnly.locator(".route-media__frame")).toHaveAttribute("data-map", "true");
+  await expect(mapOnly.getByRole("link", { name: /Открыть в полном размере/ })).toHaveAttribute("href", "/media/venice-1600.webp");
+  const plainCard = page.locator(".editorial-feature--route-card").filter({ has: page.getByRole("heading", { name: "Развод мостов", exact: true }) });
+  await expect(plainCard.getByRole("button", { name: "Схема маршрута" })).toHaveCount(0);
+  const ratio = await plainCard.locator(":scope > a > .photo").evaluate(el => {
+    const rect = el.getBoundingClientRect();
+    return rect.width / rect.height;
+  });
+  expect(ratio).toBeCloseTo(16 / 9, 1);
+  await mapOnly.getByRole("link", { name: /Подробнее/ }).click();
+  await expect(page).toHaveURL(/\/routes\/paradny-peterburg$/);
+  const media = page.locator(".route-media");
+  await media.getByRole("button", { name: "Схема маршрута" }).click();
+  await expect(media.getByRole("link")).toHaveAttribute("href", "/media/venice-1600.webp");
+  await media.getByRole("button", { name: "Фотография" }).click();
+  await expect(media.locator(".route-media__frame")).not.toHaveAttribute("data-map", "true");
+});
+
 test("a cruise keeps its own galleries, cabin tour, boarding details, video and plans", async ({ page }) => {
   await page.route("https://example.invalid/cabin-tour", route => route.fulfill({ contentType: "text/html", body: "<title>Cabin</title>" }));
   await page.goto("/cruises/sankt-peterburg-moskva");

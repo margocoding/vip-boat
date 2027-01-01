@@ -40,7 +40,7 @@ export async function EditorialPage({ section, language, slug }: { section: Edit
   function routeMedia(item: EditorialCard, priority = false) {
     const image = item.routeMap || item.image;
     return <RouteMedia video={item.video} name={item.name[language]} language={language} priority={priority}
-      image={image} cover={item.image} isMap={Boolean(item.routeMap)} href={fullSizePhoto(image)} />;
+      image={image} cover={item.image} coverHref={fullSizePhoto(item.image)} isMap={Boolean(item.routeMap)} href={fullSizePhoto(image)} />;
   }
   const fleet = localized(language, section === "catering" || section === "events" ? "/arenda-teplohoda" : "/arenda-yachty");
   const hasRouteMedia = section === "routes" && Boolean(selected?.video || selected?.routeMap);
@@ -90,8 +90,8 @@ export async function EditorialPage({ section, language, slug }: { section: Edit
           <ul className="editorial-list">
             {visible.map((item, index) => (
               <li key={item.slug}>
-                <article className="editorial-feature">
-                  {(section === "routes" && item.video && routeMedia(item, index === 0)) || cruiseCarousel(item) || <Link href={`${path}/${item.slug}`} aria-label={item.name[language]}>
+                <article className={section === "routes" ? "editorial-feature editorial-feature--route-card" : "editorial-feature"}>
+                  {(section === "routes" && (item.video || item.routeMap) && routeMedia(item, index === 0)) || cruiseCarousel(item) || <Link href={`${path}/${item.slug}`} aria-label={item.name[language]}>
                     <Photo src={item.image} sizes="(max-width: 860px) 94vw, 58vw" />
                   </Link>}
                   <div className="editorial-feature__body">

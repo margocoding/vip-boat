@@ -3,6 +3,7 @@ import type { Language } from "./locale";
 import { t } from "@/i18n/messages";
 import type { Boat, CatalogCopy, VesselDeckPlan, VesselDescriptionBlock } from "./types";
 import type { VesselRates } from "@/lib/vessel-rates";
+import type { VesselCalculatorOverrides } from "@/lib/estimate";
 
 export const fleetSections = {
   "arenda-yachty": {
@@ -49,6 +50,7 @@ export type RentalVessel = Boat & CatalogCopy & {
   catalogRating?: number | null;
   companyReviews?: boolean;
   rentalRates?: VesselRates | null;
+  calculatorOverrides?: VesselCalculatorOverrides | null;
   description?: string;
   seo?: { title?: string; description?: string };
   tourUrl?: string;

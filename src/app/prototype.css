@@ -115,6 +115,11 @@ section[id], footer[id] { scroll-margin-top: calc(var(--header-h) + 12px); }
     margin: 0 var(--copy-gap) 16px 0;
   }
 }
+/* Route listings need a compact landscape thumbnail rather than a tall 3:2 block. */
+.editorial-feature--route-card > a { @apply self-start h-auto; }
+.editorial-feature--route-card > a > .photo { @apply aspect-video; }
+.editorial-feature--route-card .editorial-feature__body { padding: clamp(18px, 2.4vw, 36px); }
+.editorial-feature--route-card .editorial-feature__body h2 { font-size: clamp(26px, 3vw, 42px); }
 .editorial-actions { @apply flex flex-wrap items-baseline gap-y-2 gap-x-4.5 mt-4; }
 .editorial-actions a { @apply inline-flex items-center min-h-9; }
 .document-page .plain-link { @apply inline-block mt-4; }

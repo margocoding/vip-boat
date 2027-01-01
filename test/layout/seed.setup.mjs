@@ -48,6 +48,7 @@ setup("save replacement media through the local admin", async ({ page, request }
   for (const path of ["/cruises/sankt-peterburg-moskva", "/routes/finskiy-zaliv"])
     expect((await request.get(path)).ok()).toBe(true);
   await save("?section=routes&id=finskiy-zaliv", "#routes", { video: square, routeMap: "venice", "description.ru": programStory });
+  await save("?section=routes&id=paradny-peterburg", "#routes", { video: "", routeMap: "venice" });
   await save("?section=catering&id=furshet", "#catering", { "description.ru": programStory });
   await page.goto("/admin?section=catering&id=furshet");
   await expect(page.locator('#catering textarea[name="description.ru"]')).toHaveValue(programStory);

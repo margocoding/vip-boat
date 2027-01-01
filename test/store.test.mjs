@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mkdtemp, rm, readFile } from "node:fs/promises";
+import { mkdtemp, rm, readFile, stat } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { randomUUID } from "node:crypto";
@@ -9,7 +9,7 @@ import { openStore, closeStore, record, saveRecord, saveEnquiry, claimDelivery, 
 import { adminChange, chatList, claimDraft, resolveDraft, sendReviewedDrafts, visitorSend } from "../src/lib/chat-store.ts";
 import { subscribeChatChanges } from "../src/lib/chat-events.ts";
 import { issuePromptTicket, takePromptTicket } from "../src/lib/chat-ticket.ts";
-import { upload, deleteUploadedPhoto, uploadPage, listUploads } from "../src/lib/uploads.ts";
+import { upload, deleteUploadedAsset, uploadPage, listUploads } from "../src/lib/uploads.ts";
 
 async function isolated(t) {
   const db = await testDatabase();
@@ -129,19 +129,72 @@ test("a photo cannot disappear while being saved, deleted or uploaded again", as
   const { url } = copies[0];
   const path = join(directory, url);
   const key = "catalog-vessels/test";
-  const outcomes = await Promise.allSettled([saveRecord(key, { images: [url] }, 0), deleteUploadedPhoto(url)]);
+  const outcomes = await Promise.allSettled([saveRecord(key, { images: [url] }, 0), deleteUploadedAsset(url)]);
   assert.equal(outcomes.filter(result => result.status === "fulfilled").length, 1);
   if (await record(key)) {
     assert.deepEqual(await readFile(path), bytes);
-    await assert.rejects(deleteUploadedPhoto(url), { status: 409 });
+    await assert.rejects(deleteUploadedAsset(url), { status: 409 });
     await saveRecord(key, { images: [] }, 1);
   } else {
     await assert.rejects(saveRecord(key, { images: [url] }, 0), /Фотография удалена/);
   }
-  await Promise.all([deleteUploadedPhoto(url), send()]);
+  await Promise.all([deleteUploadedAsset(url), send()]);
   await send();
   assert.deepEqual(await readFile(path), bytes);
   assert.equal(await db.uploadGuard.count(), 0);
+});
+test("videos used by multiple records can only be deleted after all references are removed", async t => {
+  const { directory } = await isolated(t);
+  for (const extension of ["mp4", "webm"]) {
+    const bytes = await readFile(new URL("./layout/fixtures/square." + extension, import.meta.url));
+    const file = await upload(new Request("http://localhost", { method: "POST", body: bytes }));
+    const path = join(directory, file.url);
+    assert.equal(file.type, "video/" + extension);
+    assert.deepEqual(await readFile(path), bytes);
+    const vessel = "catalog-vessels/video-" + extension;
+    const article = "news-articles/video-" + extension;
+    await saveRecord(vessel, { video: file.url }, 0);
+    await saveRecord(article, { body: '<video src="' + file.url + '"></video>' }, 0);
+    await assert.rejects(deleteUploadedAsset(file.url), { status: 409 });
+    await saveRecord(vessel, {}, 1);
+    await assert.rejects(deleteUploadedAsset(file.url), { status: 409 });
+    await saveRecord(article, {}, 1);
+    await deleteUploadedAsset(file.url);
+    assert.ok(!(await listUploads()).some(item => item.url === file.url));
+    await assert.rejects(stat(path), { code: "ENOENT" });
+    await assert.rejects(saveRecord(vessel, { video: file.url }, 2), /Файл удалён/);
+  }
+});
+test("a tour package can be deleted but not while its desktop or web version is used", async t => {
+  const { directory } = await isolated(t);
+  const bytes = await readFile(new URL("./fixtures/article-tour.zip", import.meta.url));
+  const send = () => upload(new Request("http://localhost", { method: "POST", body: bytes }));
+  const file = await send();
+  const prefix = file.url.slice(0, file.url.indexOf("/", "/tour-assets/".length) + 1);
+  const path = join(directory, "uploads", "tours", ...file.url.split("/").slice(2).map(decodeURIComponent));
+  const tourDirectory = join(directory, "uploads", "tours", file.url.split("/")[2]);
+  assert.match((await readFile(path, "utf8")), /Tour preview/);
+  assert.equal((await send()).duplicate, true);
+  await assert.rejects(deleteUploadedAsset(prefix + "desktop/windows.exe"), { status: 404 });
+  await assert.rejects(deleteUploadedAsset("/tour-assets/../../file"), { status: 422 });
+  const vessel = "catalog-vessels/tour";
+  const article = "news-articles/tour";
+  await saveRecord(vessel, { tourDesktopUrl: prefix + "desktop/windows.exe" }, 0);
+  await saveRecord(article, { body: '<iframe src="' + file.url + '?cors=1"></iframe>' }, 0);
+  await assert.rejects(deleteUploadedAsset(file.url), { status: 409 });
+  await saveRecord(vessel, {}, 1);
+  await assert.rejects(deleteUploadedAsset(file.url), { status: 409 });
+  await saveRecord(article, {}, 1);
+  await deleteUploadedAsset(file.url);
+  await assert.rejects(stat(tourDirectory), { code: "ENOENT" });
+  assert.ok(!(await listUploads()).some(item => item.url === file.url));
+  const replacement = await send();
+  assert.notEqual(replacement.url, file.url);
+  await assert.rejects(saveRecord(vessel, { tourUrl: file.url }, 2), /Файл удалён/);
+  await saveRecord(vessel, { tourUrl: replacement.url }, 2);
+  await assert.rejects(deleteUploadedAsset(replacement.url), { status: 409 });
+  await assert.rejects(deleteUploadedAsset(file.url), { status: 404 });
+  assert.equal((await send()).url, replacement.url);
 });
 test("concurrent enquiries share one receipt and workers keep their leases", async t => {
   await isolated(t);

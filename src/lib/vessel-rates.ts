@@ -35,26 +35,25 @@ export function specialDate(date: string, rates: VesselRates) {
   return rates.specialDates.find(row => row.from <= date && date <= row.to);
 }
 
+function matchesDate(date: string, row: Pick<HourlyPrice, "from" | "to">) {
+  return row.from.length === 10 && row.to.length === 10
+    ? row.from <= date && date <= row.to
+    : row.from.length === 5 && row.to.length === 5 && inSeason(date.slice(5), row);
+}
+
 export function directHourlyPrice(date: string, hour: number, rates: VesselRates) {
   let matched: HourlyPrice | undefined;
   for (const row of rates.hourlyPrices ?? []) {
-    const dateMatches = row.from.length === 10 && row.to.length === 10
-      ? row.from <= date && date <= row.to
-      : inSeason(date.slice(5), row);
-    if (dateMatches && withinHours(hour, row.startHour, row.endHour)) matched = row;
+    if (matchesDate(date, row) && withinHours(hour, row.startHour, row.endHour)) matched = row;
   }
   return matched ? (isWeekend(date) ? matched.weekendPrice : matched.weekdayPrice) : undefined;
 }
 
 export function seasonOf(date: string, rates: VesselRates) {
-  const day = date.slice(5);
-  if (rates.hourlyPrices?.length) {
-    let matched: Season | undefined;
-    for (const row of rates.hourlyPrices)
-      if (row.season && row.from.length === 5 && inSeason(day, row)) matched = row.season;
-    if (matched) return matched;
-  }
-  return undefined;
+  let matched: Season | undefined;
+  for (const row of rates.hourlyPrices ?? [])
+    if (row.season && matchesDate(date, row)) matched = row.season;
+  return matched;
 }
 
 export function isWeekend(date: string) {

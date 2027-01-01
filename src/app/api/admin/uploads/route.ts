@@ -1,5 +1,5 @@
 import { authorize, sameOrigin } from "@/lib/admin-auth";
-import { deleteUploadedPhoto, listUploads, upload, uploadPage } from "@/lib/uploads";
+import { deleteUploadedAsset, listUploads, upload, uploadPage } from "@/lib/uploads";
 import { Problem, problem } from "@/lib/management";
 import { readBody } from "@/lib/urlencoded";
 export const dynamic = "force-dynamic";
@@ -29,13 +29,13 @@ export async function DELETE(request: Request) {
   if (denied) return denied;
   if (!sameOrigin(request)) return new Response(null, { status: 403, headers });
   try {
-    const text = await readBody(request, 1024);
+    const text = await readBody(request, 16384);
     let url: unknown;
     let confirm: unknown;
     try { ({ url, confirm } = JSON.parse(text ?? "")); }
     catch { throw new Problem(400, "Проверьте формат запроса."); }
-    if (typeof url !== "string" || confirm !== url) throw new Problem(422, "Подтвердите удаление фотографии.");
-    await deleteUploadedPhoto(url);
+    if (typeof url !== "string" || confirm !== url) throw new Problem(422, "Подтвердите удаление файла.");
+    await deleteUploadedAsset(url);
     return new Response(null, { status: 204, headers });
   } catch (error) {
     const f = problem(error);

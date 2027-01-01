@@ -1,6 +1,6 @@
 import { editorGroup, escape, InvalidInput } from "./admin-layout";
 import { type HourlyPrice, type SpecialRate, type VesselRates } from "./vessel-rates";
-import type { MinHoursRule } from "./estimate";
+import type { MinHoursRule, VesselCalculatorOverrides } from "./estimate";
 
 const numeric = (value: string | null) => value?.trim() ? Number(value) : undefined;
 
@@ -92,8 +92,10 @@ export function vesselRatesEditor(saved: VesselRates | null | undefined, inherit
 
 export const vesselRatesScript = `
 document.addEventListener("change", event => {
-  if (event.target.name !== "rateMode") return;
-  const fields = event.target.form.querySelector("[data-rate-fields]");
+  const selector = event.target.name === "rateMode" ? "[data-rate-fields]"
+    : event.target.name === "durationMode" ? "[data-duration-fields]" : null;
+  if (!selector) return;
+  const fields = event.target.form.querySelector(selector);
   fields.disabled = fields.hidden = event.target.value !== "vessel";
 });
 `;
@@ -119,7 +121,7 @@ export function parseVesselRates(form: URLSearchParams) {
 }
 
 const ruleDays = { all: "Все дни", mon_thu: "Понедельник — четверг", fri_sat: "Пятница — суббота", weekend: "Пятница — воскресенье" } as const;
-const rulePeriods = { any: "Круглый год", low: "Низкий сезон", season: "Сезон и высокий сезон", peak: "Только высокий сезон" } as const;
+const rulePeriods = { any: "Круглый год", low: "Низкий сезон", season: "Средний и высокий сезон", summer: "Только средний сезон", peak: "Только высокий сезон" } as const;
 
 function ruleSelect<T extends Record<string, string>>(name: string, label: string, options: T, value?: string) {
   return `<label>${label}<select name="${name}">${Object.entries(options).map(([id, text]) =>
@@ -143,13 +145,45 @@ function ruleEditor(rule: Partial<Record<"days" | "period" | "fromDate" | "toDat
     </div><button type="button" data-editor-action="remove">Удалить правило</button></div>`;
 }
 
-export function minHoursEditor(rules: MinHoursRule[] | undefined, draft?: URLSearchParams) {
+function minHoursFields(rules: MinHoursRule[] | undefined, draft?: URLSearchParams) {
   const rows = draft?.has("minHoursEditor") ? ruleValues(draft) : rules ?? [];
-  return editorGroup("min-hours", "Минимальная длительность по времени",
-    `<input type="hidden" name="minHoursEditor" value="1"><fieldset data-editor><legend>Правила</legend>
+  return `<input type="hidden" name="minHoursEditor" value="1"><fieldset data-editor><legend>Правила</legend>
     <p>Правило срабатывает, если аренда начинается в указанные часы. Например, для теплоходов: пятница — воскресенье, весь день (00:00–24:00), минимум 4 часа; все дни с 17:00 до 08:00, минимум 4 часа. Для высокого сезона: с 10:00 до 15:00 — 2 часа, с 15:00 до 18:00 — 4 часа. Из подходящих правил действует самое строгое.</p>
     <div data-editor-rows>${rows.map(ruleEditor).join("")}</div><template>${ruleEditor()}</template>
-    <button type="button" data-editor-action="add">Добавить правило</button></fieldset>`);
+    <button type="button" data-editor-action="add">Добавить правило</button></fieldset>`;
+}
+
+export function minHoursEditor(rules: MinHoursRule[] | undefined, draft?: URLSearchParams) {
+  return editorGroup("min-hours", "Минимальная длительность по времени", minHoursFields(rules, draft));
+}
+
+export function vesselCalculatorEditor(saved: VesselCalculatorOverrides | null | undefined, draft?: URLSearchParams) {
+  const form = draft?.has("vesselCalculatorEditor") ? draft : undefined;
+  const custom = form ? form.get("durationMode") === "vessel" : !!saved?.duration;
+  return editorGroup("vessel-calculator", "Калькулятор этого судна",
+    `<input type="hidden" name="vesselCalculatorEditor" value="1">
+    <label>Минимальная длительность<select name="durationMode">
+      <option value="category"${custom ? "" : " selected"}>Как у категории</option>
+      <option value="vessel"${custom ? " selected" : ""}>Свои правила для этого судна</option></select></label>
+    <fieldset data-duration-fields ${custom ? "" : "hidden disabled"}><legend>Индивидуальная длительность</legend>
+    <p>Заменяет правила категории. Базовый минимум действует круглый год. Сезон берётся из фиксированных цен этого судна.</p>
+    ${input("vesselMinHours", "Базовый минимум часов", form ? form.get("vesselMinHours") ?? "" : saved?.duration?.minHours ?? 2,
+      'type="number" min="1" max="24" step="1" required')}
+    ${minHoursFields(saved?.duration?.minHoursRules, form)}</fieldset>
+    ${input("vesselCleaningPrice", "Уборка после рейса, ₽ за аренду", form ? form.get("vesselCleaningPrice") ?? "" : saved?.cleaningPrice,
+      'type="number" min="0" max="10000000" step="1"')}
+    <p>Пустое поле — настройки услуги категории. Если указана цена, услуга доступна в калькуляторе этого судна по индивидуальной цене.</p>`);
+}
+
+export function parseVesselCalculator(form: URLSearchParams) {
+  const mode = form.get("durationMode");
+  if (mode !== "vessel" && mode !== "category") throw new InvalidInput("Выберите минимальную длительность аренды.");
+  const cleaningPrice = numeric(form.get("vesselCleaningPrice"));
+  const duration = mode === "vessel" ? {
+    minHours: numeric(form.get("vesselMinHours")),
+    minHoursRules: parseMinHoursRules(form),
+  } : undefined;
+  return duration || cleaningPrice !== undefined ? { duration, cleaningPrice } : null;
 }
 
 function ruleValues(form: URLSearchParams) {
