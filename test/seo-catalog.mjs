@@ -13,6 +13,13 @@ export async function verifySeoCatalog({ base, password, call, json, version }) 
   assert.equal((await call("/api/admin/seo?path=/absent")).status, 404);
   assert.equal((await call(endpoint, "PATCH", { title: "Заголовок" })).status, 428);
   assert.ok((await siteMap()).includes(loc(path)));
+  for (const address of ["/privacy-policy", "/cookies", "/order-terms", "/analytics-consent"]) {
+    const response = await call(address);
+    assert.equal(response.status, 200, address);
+    const html = await response.text();
+    assert.match(html, /vip-boat\.ru/i, address);
+    assert.doesNotMatch(html, /rentmarine\.ru/i, address);
+  }
 
   const browser = await chromium.launch();
   try {

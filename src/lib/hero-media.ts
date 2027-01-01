@@ -8,7 +8,7 @@ export function heroMediaType(value: string) {
   if (responsivePhoto(value, "")) return "photo";
   const url = publicMediaUrl(value);
   if (!url) return;
-  const path = new URL(url, "https://rentmarine.ru").pathname;
+  const path = new URL(url, "https://vip-boat.ru").pathname;
   if (path.startsWith("/uploads/") && !uploaded.test(path)) return;
   if (videoSource(url)?.direct) return "video";
   if (imageFile.test(path)) return "photo";

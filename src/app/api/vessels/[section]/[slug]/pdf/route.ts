@@ -94,7 +94,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ sec
     draw(line + (index === availableLines - 1 && lines.length > availableLines ? "…" : ""), y - index * 17, 12);
   }
   page.drawLine({ start: { x: left, y: 93 }, end: { x: left + width, y: 93 }, thickness: 1, color: accent });
-  draw((await readSite()).phone + "  ·  rentmarine.ru", 65, 12, accent);
+  draw((await readSite()).phone + "  ·  vip-boat.ru", 65, 12, accent);
   const body = new Uint8Array(await doc.save());
   return new Response(body, {
     headers: {

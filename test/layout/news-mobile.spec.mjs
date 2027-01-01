@@ -9,6 +9,11 @@ test("news ticker keeps one readable line and the same colours across screen siz
   const colours = [];
   for (const width of [1440, 390, 320]) {
     await page.setViewportSize({ width, height: 900 });
+    // WebKit may still be painting the previous breakpoint during the resize.
+    await page.evaluate(async () => {
+      await document.fonts.ready;
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    });
     const state = await ticker.evaluate(root => ({
       background: getComputedStyle(root).backgroundColor,
       color: getComputedStyle(root).color,
@@ -23,7 +28,8 @@ test("news ticker keeps one readable line and the same colours across screen siz
     expect(new Set(state.titles.map(title => title.font))).toEqual(new Set(["13px"]));
     expect(new Set(state.titles.map(title => title.lineHeight))).toEqual(new Set(["20px"]));
     expect(state.titles.every(title => title.whiteSpace === "nowrap" && title.height <= 21)).toBe(true);
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth),
+      { message: `Horizontal overflow at ${width}px` }).toBeLessThanOrEqual(0);
   }
   expect(colours[1]).toEqual(colours[0]);
   expect(colours[2]).toEqual(colours[0]);
