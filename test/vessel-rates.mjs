@@ -140,11 +140,12 @@ export async function verifyVesselRates({ base, password, call, json, version, r
     assert.equal(invalidShort.status,422);
     await manager.goto(base + "/admin?boat=siesta");
     const custom = manager.locator("#edit-vessel-calculator");
-    await custom.getByLabel("Минимальная длительность",{exact:true}).selectOption("vessel");
+    const durationMode = custom.getByRole("combobox", { name: "Минимальная длительность", exact: true });
+    await durationMode.selectOption("vessel");
     await custom.getByLabel("Базовый минимум часов").fill("2");
     await custom.getByRole("button",{name:"Добавить правило"}).click();
     const rule = custom.locator("[data-editor-row]").last();
-    await rule.getByLabel("Дни",{exact:true}).selectOption("fri_sat");
+    await rule.getByRole("combobox", { name: "Дни", exact: true }).selectOption("fri_sat");
     await rule.getByLabel("С даты (необязательно)").fill(`${rentalYear}-01-07`);
     await rule.getByLabel("По дату включительно").fill(`${rentalYear}-01-10`);
     await rule.getByLabel("Начало аренды с").selectOption("23.5");
@@ -182,7 +183,7 @@ export async function verifyVesselRates({ base, password, call, json, version, r
     await restart();
     assert.deepEqual(await quote("siesta",revisedTrip),shipActual);
     await manager.goto(base+"/admin?boat=siesta");
-    await custom.getByLabel("Минимальная длительность",{exact:true}).selectOption("category");
+    await durationMode.selectOption("category");
     await custom.getByLabel("Уборка после рейса, ₽ за аренду").fill("");
     await save();
     assert.equal((await json("/api/admin/vessels/siesta")).calculatorOverrides,null);

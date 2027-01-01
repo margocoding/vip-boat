@@ -250,8 +250,10 @@ test("the logo inverts only overlapping type and dark UI, including where both c
   });
   for (const top of [0, 17, 47]) {
     if (top === 47) {
-      await page.locator("#wordmark-scene h2").evaluate(title => {
-        title.style.cssText = "position:absolute;top:3px;left:50%;width:195px;margin-left:-97.5px;color:white;font:900 36px/1 monospace";
+      await page.locator("#wordmark-scene h2").evaluate(async title => {
+        // Use the site's Cyrillic font so line breaks and glyph metrics are independent of the runner's fallback fonts.
+        await document.fonts.load("700 36px Manrope", "ННН");
+        title.style.cssText = "position:absolute;top:3px;left:50%;width:195px;margin-left:-97.5px;color:white;font:700 36px/1 Manrope";
         const link = document.createElement("a");
         link.textContent = "ННН ННН ННН ННН ННН ННН ННН ННН";
         title.replaceChildren(link);

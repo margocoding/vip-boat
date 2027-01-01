@@ -111,6 +111,7 @@ test("route cards use compact photos and expose a saved scheme without requiring
   expect(ratio).toBeCloseTo(16 / 9, 1);
   await mapOnly.getByRole("link", { name: /Подробнее/ }).click();
   await expect(page).toHaveURL(/\/routes\/paradny-peterburg$/);
+  await expect(page.locator(".editorial-carousel")).toHaveCount(0);
   const media = page.locator(".route-media");
   await media.getByRole("button", { name: "Схема маршрута" }).click();
   await expect(media.getByRole("link")).toHaveAttribute("href", "/media/venice-1600.webp");
@@ -274,6 +275,12 @@ test.describe("media library", () => {
     await expect(dialog).toBeVisible();
     await expect.poll(() => dialog.locator("img").evaluate(img => img.naturalWidth)).toBeGreaterThan(0);
     await dialog.getByRole("button", { name: "Закрыть" }).click();
+    const scheme = form.locator('[name="routeMap"]');
+    const useMap = "Выбрать как схему маршрута";
+    const imageUrl = await thumb.getAttribute("href");
+    await library.getByRole("button", { name: useMap }).click();
+    await expect(scheme).toHaveValue(imageUrl);
+    await expect(scheme).toBeFocused();
     await library.getByRole("link", { name: /Назад/ }).click();
     await expect(library.locator("li")).toHaveCount(12);
     const upload = page.locator("[data-upload]");
@@ -304,6 +311,8 @@ test.describe("media library", () => {
     await expect(link).toBeHidden();
     await upload.getByRole("button", { name: "Загрузить файл" }).click();
     await expect(link.locator("input")).toHaveValue(/^\/uploads\/[\da-f]{64}\.webp$/);
+    await link.getByRole("button", { name: useMap }).click();
+    await expect(scheme).toHaveValue(await link.locator("input").inputValue());
     expect((await (await request.get("/api/admin/uploads?q=qa-library-&page=1")).json()).total).toBe(13);
     await expect(form.locator('[name="name.ru"]')).toHaveValue("Несохранённое название");
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);

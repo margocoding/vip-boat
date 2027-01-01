@@ -1,5 +1,5 @@
 import { editorGroup, escape, InvalidInput } from "./admin-layout";
-import { type HourlyPrice, type SpecialRate, type VesselRates } from "./vessel-rates";
+import { seasonNames, type HourlyPrice, type SpecialRate, type VesselRates } from "./vessel-rates";
 import type { MinHoursRule, VesselCalculatorOverrides } from "./estimate";
 
 const numeric = (value: string | null) => value?.trim() ? Number(value) : undefined;
@@ -48,10 +48,8 @@ function hourlyPriceEditor(row: Partial<Record<keyof HourlyPrice, string | numbe
   const dates = 'type="text" inputmode="text" placeholder="ДД.ММ или ГГГГ-ММ-ДД" maxlength="10" pattern="([0-9]{1,2}[.][0-9]{1,2}|[0-9]{4}-[0-9]{2}-[0-9]{2})" required';
   return `<div data-editor-row><div class="fields">
     <label>Период для правил длительности<select name="hourly.season">      <option value=""${row.season === "" ? " selected" : ""}>Без отметки</option>
-      <option value="spring"${row.season === "spring" ? " selected" : ""}>Весна</option>
-      <option value="summer"${row.season === "summer" ? " selected" : ""}>Лето</option>
-      <option value="peak"${row.season === "peak" ? " selected" : ""}>Высокий сезон</option>
-      <option value="autumn"${row.season === "autumn" ? " selected" : ""}>Осень</option>
+      ${Object.entries(seasonNames).map(([id, label]) =>
+        `<option value="${id}"${row.season === id ? " selected" : ""}>${label}</option>`).join("")}
     </select></label>
     ${input("hourly.label", "Сезон или название тарифа", row.label, 'maxlength="120" required')}
     ${input("hourly.from", "Действует с (день.месяц или точная дата)", displayRateDate(row.from as string | undefined), dates)}
@@ -166,7 +164,7 @@ export function vesselCalculatorEditor(saved: VesselCalculatorOverrides | null |
       <option value="category"${custom ? "" : " selected"}>Как у категории</option>
       <option value="vessel"${custom ? " selected" : ""}>Свои правила для этого судна</option></select></label>
     <fieldset data-duration-fields ${custom ? "" : "hidden disabled"}><legend>Индивидуальная длительность</legend>
-    <p>Заменяет правила категории. Базовый минимум действует круглый год. Сезон берётся из фиксированных цен этого судна.</p>
+    <p>Заменяет правила категории. Базовый минимум действует круглый год. Для сезонных правил отметьте сезон в диапазонах фиксированных цен этого судна. Чтобы задать только даты без изменения цен, выберите «Круглый год» и заполните даты правила.</p>
     ${input("vesselMinHours", "Базовый минимум часов", form ? form.get("vesselMinHours") ?? "" : saved?.duration?.minHours ?? 2,
       'type="number" min="1" max="24" step="1" required')}
     ${minHoursFields(saved?.duration?.minHoursRules, form)}</fieldset>

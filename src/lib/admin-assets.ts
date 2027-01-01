@@ -4,6 +4,29 @@ import { escape } from "./admin-layout";
 
 export const uploadScript = `
 document.querySelectorAll("[data-upload], [data-copy-link]").forEach(el => { el.hidden = false; });
+const routeMapField = document.querySelector('#routes input[name="routeMap"]');
+function addMapButton(container, url) {
+  if (!routeMapField) return;
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "secondary";
+  button.textContent = "Выбрать как схему маршрута";
+  button.dataset.routeMap = url;
+  button.addEventListener("click", () => {
+    routeMapField.value = url;
+    routeMapField.dispatchEvent(new Event("input", { bubbles: true }));
+    routeMapField.dispatchEvent(new Event("change", { bubbles: true }));
+    routeMapField.focus();
+  });
+  container.append(button);
+}
+function prepareMapChoices(root) {
+  if (!routeMapField) return;
+  for (const preview of root.querySelectorAll(".asset-list [data-preview]")) {
+    addMapButton(preview.closest("li").querySelector(".asset-details"), preview.getAttribute("href"));
+  }
+}
+prepareMapChoices(document);
 let libraryRequest;
 async function loadAssetPage(href, navigation) {
   const library = document.querySelector("[data-asset-list]");
@@ -25,6 +48,7 @@ async function loadAssetPage(href, navigation) {
     if (search && nextSearch && (!navigation || navigation === "upload")) {
       nextSearch.value = search.value;
     }
+    prepareMapChoices(next);
     library.replaceWith(next);
     if (restoreSearchFocus && (!navigation || navigation === "upload")) nextSearch?.focus({ preventScroll: true });
     if (!picker && navigation === "push") history.pushState(history.state, "", href);
@@ -51,6 +75,7 @@ document.addEventListener("change", event => {
   if (!event.target.matches("[data-upload] input[type=file]")) return;
   selectionVersion++;
   const form = event.target.form;
+  form.querySelector("[data-route-map]")?.remove();
   form.querySelectorAll("[data-address]").forEach(address => { address.hidden = true; address.querySelector("input").value = ""; address.querySelector("[role=status]").textContent = ""; });
   form.querySelector("[data-upload-status]").textContent = "";
   form.querySelector("button[type=submit]").disabled = false;
@@ -175,6 +200,7 @@ document.addEventListener("submit", async event => {
   const libraryAtStart = document.querySelector("[data-asset-list]");
   button.disabled = true;
   address.hidden = true;
+  address.querySelector("[data-route-map]")?.remove();
   address.querySelector("[role=status]").textContent = "";
   status.textContent = "Загружается…";
   try {
@@ -196,6 +222,7 @@ document.addEventListener("submit", async event => {
     address.querySelector("label span").textContent = data.type === "application/zip" ? "Веб-версия тура" : "Ссылка на файл";
     const input = address.querySelector("input");
     input.value = data.url;
+    if (data.type?.startsWith("image/")) addMapButton(address, data.url);
     const pick = address.querySelector("[data-use-asset]");
     if (pick) {
       pick.hidden = !data.type?.startsWith("image/");

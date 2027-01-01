@@ -468,6 +468,8 @@ export function renderFields(
   const formSections = (sections[group] ?? []).map((s) => {
     const help = group === "vessels" && s.fields[0].key === "photos"
       ? '<p class="photo-order-hint" data-photo-order-help hidden>Перетащите фото за миниатюру или воспользуйтесь стрелками.</p>'
+      : group === "routes" && s.fields.some(f => f.key === "routeMap")
+      ? '<p>В разделе «Загрузка и ссылки на файлы» выберите изображение как схему маршрута или вставьте ссылку в поле схемы. После сохранения вкладка появится даже без видео. Дублировать схему в фотографиях не нужно.</p>'
       : "";
     const body = help + '<div class="fields">' + s.fields.map(control).join("") + "</div>";
     return editorGroup(s.fields[0].key.replaceAll(".", "-"), s.title, body);

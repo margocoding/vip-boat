@@ -45,6 +45,9 @@ export async function EditorialPage({ section, language, slug }: { section: Edit
   const fleet = localized(language, section === "catering" || section === "events" ? "/arenda-teplohoda" : "/arenda-yachty");
   const hasRouteMedia = section === "routes" && Boolean(selected?.video || selected?.routeMap);
   const seen = new Set<string>();
+  if (section === "routes" && selected?.routeMap && photoKey(selected.routeMap) !== photoKey(selected.image)) {
+    seen.add(photoKey(selected.routeMap));
+  }
   const assets = selected ? [selected.image, ...(selected.photos ?? [])].filter(asset => {
     const key = photoKey(asset);
     if (seen.has(key)) return false;
