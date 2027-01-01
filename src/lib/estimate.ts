@@ -15,12 +15,19 @@ export type ExtraService = {
 
 export type MinHoursRule = {
   days: "all" | "weekend" | "fri_sat" | "mon_thu";
-  period: "any" | "low" | "season" | "peak";
+  period: "any" | "low" | "season" | "summer" | "peak";
   fromDate?: string;
   toDate?: string;
   fromHour: number;
   toHour: number;
   hours: number;
+};
+
+// A vessel may replace the category duration rules (including with an empty list)
+// and independently override its cleaning fee. Omitted properties inherit.
+export type VesselCalculatorOverrides = {
+  duration?: { minHours: number; minHoursRules: MinHoursRule[] };
+  cleaningPrice?: number;
 };
 
 export const riverboatMinHours: MinHoursRule[] = [
@@ -42,6 +49,35 @@ export type CalculatorConfig = {
   banquetMinimum: number;
   extras: ExtraService[];
 };
+
+export function applyVesselCalculatorOverrides(config: CalculatorConfig, overrides?: VesselCalculatorOverrides | null): CalculatorConfig {
+  if (!overrides) return config;
+  const { duration, cleaningPrice } = overrides;
+  let result: CalculatorConfig = duration ? {
+    ...config,
+    minHours: duration.minHours,
+    minHoursRules: duration.minHoursRules,
+    // The minimum on an individual ship must remain selectable even if it
+    // exceeds the category maximum.
+    maxHours: Math.max(config.maxHours, duration.minHours, ...duration.minHoursRules.map(rule => rule.hours)),
+  } : config;
+  if (cleaningPrice !== undefined) {
+    const isCleaning = (service: ExtraService) =>
+      service.id === "cleaning" || /^уборка(?:\s+после\s+рейса)?$/iu.test(service.label.trim());
+    const existing = config.extras.find(isCleaning);
+    const service: ExtraService = {
+      id: existing?.id ?? "cleaning",
+      label: existing?.label ?? "Уборка после рейса",
+      en: existing?.en || "Cleaning after the trip",
+      zh: existing?.zh || "航程结束后清洁",
+      price: cleaningPrice, unit: "booking", enabled: true,
+    };
+    result = { ...result, extras: existing
+      ? config.extras.map(item => item.id === existing.id ? service : item)
+      : [...config.extras, service] };
+  }
+  return result;
+}
 
 type RentalCalculator = CalculatorConfig & { rentalRates?: VesselRates };
 export type PublishedCalculator = RentalCalculator & { revision: number };
@@ -161,6 +197,7 @@ export function minimumHours(config: RentalCalculator, date: string, hour: numbe
     if (rule.days === "fri_sat" && ![5, 6].includes(weekday)) continue;
     if (rule.days === "mon_thu" && ![1, 2, 3, 4].includes(weekday)) continue;
     if (rule.period === "peak" && season !== "peak") continue;
+    if (rule.period === "summer" && season !== "summer") continue;
     if (rule.period === "season" && season !== "peak" && season !== "summer") continue;
     if (rule.period === "low" && season !== "spring" && season !== "autumn") continue;
     if (!withinHours(hour, rule.fromHour, rule.toHour)) continue;
@@ -213,6 +250,9 @@ export function estimateRental(
   for (let offset = 0; offset < hours * 2; offset++) {
     hire += hourlyRate(vessel.price, new Date(firstHour.getTime() + offset * 1800000), rates) / 2;
   }
+  // Currency is quoted in whole rubles everywhere, including the API.
+  // Half-hour slices of odd hourly prices can otherwise produce .50 totals.
+  hire = Math.round(hire);
   const technicalTime = selection.technicalTime ? technicalTimeCharge(hire, hours, config) : 0;
   const food = Math.max(catering.minimum, catering.perGuest * guests);
   return { hire, technicalTime, food, extras, total: hire + technicalTime + food + extras.reduce((sum, item) => sum + item.price, 0) };

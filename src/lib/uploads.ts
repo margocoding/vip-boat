@@ -215,29 +215,39 @@ async function extractTourPackage(archivePath: string, id: string, base: string)
     desktopArchiveUrl,
   };
 }
-const photoId = /^[a-f0-9]{64}\.(jpg|png|webp)$/;
-
-export async function deleteUploadedPhoto(url: string) {
-  const id = url.slice("/uploads/".length);
-  if (!url.startsWith("/uploads/") || !photoId.test(id)) throw new Problem(422, "Можно удалять только загруженные фотографии.");
-  const key = "assets/" + id;
+export async function deleteUploadedAsset(url: string) {
+  const uploadId = /^\/uploads\/([a-f0-9]{64}\.(?:jpg|png|webp|mp4|webm))$/.exec(url)?.[1];
+  const tourId = /^\/tour-assets\/([a-f0-9]{64}(?:-[a-f0-9]{32})?)\/[^?#]+$/.exec(url)?.[1];
+  if (!uploadId && !tourId) throw new Problem(422, "Можно удалять только загруженные фотографии, видео и 3D-туры.");
+  const key = "assets/" + (uploadId || tourId!.slice(0, 64) + ".zip");
+  const address = tourId ? "/tour-assets/" + tourId + "/" : url;
+  const label = tourId ? "3D-тур" : /\.(jpg|png|webp)$/.test(uploadId!) ? "Фотография" : "Видео";
   await withUploadGuards([key], async client => {
-    const reference = await client.mediaSource.findFirst({
-      where: { content: { contains: url } }, select: { key: true },
-    });
-    const newsReference = !reference && (await client.$queryRaw<{ key: string }[]>`
+    const current = await client.boatRecord.findUnique({ where: { key }, select: { payload: true } });
+    const asset = current?.payload as Asset | undefined;
+    if (asset && (asset.url !== url || (tourId && asset.type !== "application/zip"))) {
+      throw new Problem(404, "Файл не найден в медиатеке.");
+    }
+    const reference = await client.mediaSource.findFirst({ where: { content: { contains: address } }, select: { key: true } });
+    const otherReference = !reference && (await client.$queryRaw<{ key: string }[]>`
       SELECT key FROM ${boatRecordsTable()}
-      WHERE key LIKE 'news-articles/%' AND strpos(payload::text, ${url}) > 0
+      WHERE (key LIKE 'news-articles/%' OR key LIKE 'seo-pages/%') AND strpos(payload::text, ${address}) > 0
       LIMIT 1
     `).length > 0;
-    if (reference || newsReference) throw new Problem(409, "Фотография используется на сайте. Сначала уберите её из карточки, статьи или настроек.");
+    if (reference || otherReference) throw new Problem(409, label + " используется на сайте. Сначала уберите ссылку из карточки, статьи или настроек.");
     await client.boatRecord.deleteMany({ where: { key } });
   });
   await withUploadGuards([key], async client => {
-    const current = await client.boatRecord.findUnique({ where: { key }, select: { key: true } });
-    if (current) return;
-    try { await unlink(join(uploadDir(), id)); }
-    catch (error) { if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error; }
+    const current = await client.boatRecord.findUnique({ where: { key }, select: { payload: true } });
+    // A concurrent re-upload may reuse the content hash. Keep its file, but
+    // a tour is extracted into a new, independent generation directory.
+    if (current && (!tourId || (current.payload as Asset).url?.startsWith(address))) return;
+    if (tourId) {
+      await rm(join(uploadDir(), "tours", tourId), { recursive: true, force: true });
+    } else {
+      try { await unlink(join(uploadDir(), uploadId!)); }
+      catch (error) { if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error; }
+    }
   });
 }
 function format(b: Buffer) {

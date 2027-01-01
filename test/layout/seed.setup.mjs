@@ -48,6 +48,7 @@ setup("save replacement media through the local admin", async ({ page, request }
   for (const path of ["/cruises/sankt-peterburg-moskva", "/routes/finskiy-zaliv"])
     expect((await request.get(path)).ok()).toBe(true);
   await save("?section=routes&id=finskiy-zaliv", "#routes", { video: square, routeMap: "venice", "description.ru": programStory });
+  await save("?section=routes&id=paradny-peterburg", "#routes", { video: "", routeMap: "venice", photos: "venice" });
   await save("?section=catering&id=furshet", "#catering", { "description.ru": programStory });
   await page.goto("/admin?section=catering&id=furshet");
   await expect(page.locator('#catering textarea[name="description.ru"]')).toHaveValue(programStory);
@@ -55,6 +56,8 @@ setup("save replacement media through the local admin", async ({ page, request }
   await page.goto("/admin?section=cruises&id=ladoga");
   await expect(page.locator('#cruises textarea[name="description.ru"]')).toHaveValue(ladogaStory);
   await save("?section=cruises&id=sankt-peterburg-moskva", "#cruises", {
+    // Keep the shared cover in the places album to exercise deduplication even if the catalog cover changes.
+    image: "cruise-moscow",
     placePhotos: "routes\ncruise-moscow", galleryPhotos: "reason-marina\nazimut-62",
     "galleryTitle.ru": "Достопримечательности Петербурга", cabinTour: "https://example.invalid/cabin-tour",
     "cabinDescription.ru": "На борту две гостевые каюты.", cabinPhoto: "reason-salon",

@@ -89,7 +89,7 @@ export async function record<T>(key: string): Promise<Entry<T> | undefined> {
 export async function saveRecord(key: string, value: unknown, revision: number) {
   const json = JSON.stringify(value);
   const payload = JSON.parse(json) ?? Prisma.JsonNull;
-  const media = /^(?:catalog-|news-articles\/|settings\/|vessels\/|sailing\/|partners\/|media$)/.test(key) ? photoReferences(json) : [];
+  const media = /^(?:catalog-|news-articles\/|seo-pages\/|settings\/|vessels\/|sailing\/|partners\/|media$)/.test(key) ? mediaReferences(json) : [];
   async function save(db: Prisma.TransactionClient) {
     const result = revision === 0
       ? await db.boatRecord.createMany({ data: [{ key, payload, revision: 1 }], skipDuplicates: true })
@@ -98,19 +98,34 @@ export async function saveRecord(key: string, value: unknown, revision: number) 
     return revision + 1;
   }
   if (!media.length) return save(await openStore());
-  return withUploadGuards(media, async client => {
-    const found = await client.boatRecord.findMany({ where: { key: { in: media } }, select: { key: true } });
-    if (found.length < media.length) {
+  return withUploadGuards(media.map(asset => asset.key), async client => {
+    const found = await client.boatRecord.findMany({ where: { key: { in: media.map(asset => asset.key) } }, select: { key: true, payload: true } });
+    const available = new Map(found.map(row => [row.key, row.payload as { url?: string }]));
+    const missing = media.filter(asset => {
+      const row = available.get(asset.key);
+      return !row || (asset.address.startsWith("/tour-assets/") && !row.url?.startsWith(asset.address));
+    });
+    if (missing.length) {
       const previous = await client.boatRecord.findUnique({ where: { key } });
-      const known = new Set([...found.map(row => row.key), ...photoReferences(JSON.stringify(previous?.payload ?? ""))]);
-      if (media.some(asset => !known.has(asset))) throw new Conflict("Фотография удалена из медиатеки. Выберите другой файл.");
+      const known = new Set(mediaReferences(JSON.stringify(previous?.payload ?? "")).map(asset => asset.address));
+      const unavailable = missing.find(asset => !known.has(asset.address));
+      if (unavailable) throw new Conflict(/\.(jpg|png|webp)$/.test(unavailable.key)
+        ? "Фотография удалена из медиатеки. Выберите другой файл."
+        : "Файл удалён из медиатеки. Выберите другой файл.");
     }
     return save(client);
   });
 }
 
-function photoReferences(payload: string) {
-  return [...new Set(Array.from(payload.matchAll(/\/uploads\/([a-f0-9]{64}\.(?:jpg|png|webp))(?![\w.])/g), match => "assets/" + match[1]))];
+function mediaReferences(payload: string) {
+  const media = new Map<string, string>();
+  for (const match of payload.matchAll(/\/uploads\/([a-f0-9]{64}\.(?:jpg|png|webp|mp4|webm))(?![\w.])/g)) {
+    media.set(match[0], "assets/" + match[1]);
+  }
+  for (const match of payload.matchAll(/\/tour-assets\/([a-f0-9]{64}(?:-[a-f0-9]{32})?)\//g)) {
+    media.set(match[0], "assets/" + match[1].slice(0, 64) + ".zip");
+  }
+  return Array.from(media, ([address, key]) => ({ address, key }));
 }
 
 export async function collection<T>(group: string, limit = 2147483647, offset = 0): Promise<Entry<T>[]> {

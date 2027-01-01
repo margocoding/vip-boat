@@ -77,13 +77,27 @@ const hourlyPrice = z.strictObject({
 })
   .refine(row => row.startHour !== row.endHour, "Начало и конец интервала должны отличаться.")
   .refine(row => row.from.length !== 10 || row.to.length !== 10 || row.from <= row.to, "Конец периода не может быть раньше начала.")
-  .refine(row => !row.season || (row.from.length === 5 && row.to.length === 5), "Сезонный тариф должен повторяться каждый год.");
+  .refine(row => row.from.length === row.to.length, "Обе даты должны быть либо ежегодными, либо точными.");
 const rentalRates = z.strictObject({
   specialDates: z.array(z.strictObject({
     label: required(120), from: z.iso.date(), to: z.iso.date(), price: integer(1, 10000000),
   }).refine(row => row.from <= row.to, "Проверьте даты события.")).max(366),
   hourlyPrices: z.array(hourlyPrice).max(366).optional(),
   calendarReferenceHour: integer(0, 23).optional(),
+});
+
+const minHoursRules = z.array(z.strictObject({
+      days: z.enum(["all", "weekend", "fri_sat", "mon_thu"]),
+      period: z.enum(["any", "low", "season", "summer", "peak"]),
+      fromDate: z.iso.date().optional(),
+      toDate: z.iso.date().optional(),
+      fromHour: z.number().min(0).max(23.5).multipleOf(0.5),
+      toHour: z.number().min(0).max(24).multipleOf(0.5),
+      hours: integer(1, 24),
+    }).refine(rule => !rule.fromDate || !rule.toDate || rule.fromDate <= rule.toDate, "Проверьте даты правила")).max(30);
+const calculatorOverrides = z.strictObject({
+  duration: z.strictObject({ minHours: integer(1, 24), minHoursRules }).optional(),
+  cleaningPrice: fee.optional(),
 });
 
 export const vesselSchema = z
@@ -95,6 +109,7 @@ export const vesselSchema = z
     capacity: integer(1, 1000),
     price: integer(1, 10000000),
     rentalRates: rentalRates.nullable().optional(),
+    calculatorOverrides: calculatorOverrides.nullable().optional(),
     priceOld: fee.nullable().default(null),
     length: text(20)
       .regex(/^$|^\d{1,3}([.,]\d{1,2})?$/)
@@ -325,15 +340,7 @@ export const pricingSchema = z
     banquetPerGuest: fee,
     banquetMinimum: fee,
 
-    minHoursRules: z.array(z.strictObject({
-      days: z.enum(["all", "weekend", "fri_sat", "mon_thu"]),
-      period: z.enum(["any", "low", "season", "peak"]),
-      fromDate: z.iso.date().optional(),
-      toDate: z.iso.date().optional(),
-      fromHour: z.number().min(0).max(23.5).multipleOf(0.5),
-      toHour: z.number().min(0).max(24).multipleOf(0.5),
-      hours: integer(1, 24),
-    }).refine(rule => !rule.fromDate || !rule.toDate || rule.fromDate <= rule.toDate, "Проверьте даты правила")).max(30).optional(),
+    minHoursRules: minHoursRules.optional(),
     extras: z
       .array(serviceSchema)
       .max(maxCalculatorServices)

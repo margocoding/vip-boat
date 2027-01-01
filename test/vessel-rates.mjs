@@ -120,6 +120,75 @@ export async function verifyVesselRates({ base, password, call, json, version, r
     assert.equal((await json(path)).rentalRates, null);
     assert.deepEqual(await quote("nord"), before[0]);
     assert.deepEqual(JSON.parse((await json("/api/admin/enquiries/" + lead.id)).estimate), actual);
+
+    // Each ship can have a shorter/longer minimum and its own cleaning fee,
+    // while both still inherit the rest of the category calculator.
+    const shipScope = "/api/admin/pricing/arenda-teplohoda";
+    const shipSettings = await json(shipScope);
+    const cleaningService = { id:"test-cleaning", label:"Уборка после рейса", price:5000, unit:"booking", enabled:true };
+    const category = await json(shipScope, "PATCH", {
+      minHours:2,
+      minHoursRules:[{days:"weekend",period:"any",fromHour:0,toHour:24,hours:4}],
+      extras:[...shipSettings.extras, cleaningService],
+    }, version(shipSettings.revision));
+    const date = `${rentalYear}-01-08`; // Friday by the fixture calendar.
+    const shipTrip = {...trip,date,hour:12,hours:4,extras:["test-cleaning"]};
+    const peerBefore = await quote("alta",shipTrip);
+    const shipBefore = await quote("siesta",shipTrip);
+    assert.equal(shipBefore.extras[0].price,5000);
+    const invalidShort = await call("/api/v1/estimate","POST",{slug:"siesta",selection:{...shipTrip,hours:2}});
+    assert.equal(invalidShort.status,422);
+    await manager.goto(base + "/admin?boat=siesta");
+    const custom = manager.locator("#edit-vessel-calculator");
+    const durationMode = custom.getByRole("combobox", { name: "Минимальная длительность", exact: true });
+    await durationMode.selectOption("vessel");
+    await custom.getByLabel("Базовый минимум часов").fill("2");
+    await custom.getByRole("button",{name:"Добавить правило"}).click();
+    const rule = custom.locator("[data-editor-row]").last();
+    await rule.getByRole("combobox", { name: "Дни", exact: true }).selectOption("fri_sat");
+    await rule.getByLabel("С даты (необязательно)").fill(`${rentalYear}-01-07`);
+    await rule.getByLabel("По дату включительно").fill(`${rentalYear}-01-10`);
+    await rule.getByLabel("Начало аренды с").selectOption("23.5");
+    await rule.getByLabel("До (не включая)").selectOption("8");
+    await rule.getByLabel("Минимум часов",{exact:true}).fill("3");
+    await custom.getByLabel("Уборка после рейса, ₽ за аренду").fill("2500");
+    await save();
+    const savedShip = await json("/api/admin/vessels/siesta");
+    assert.deepEqual(savedShip.calculatorOverrides,{
+      duration:{minHours:2,minHoursRules:[{days:"fri_sat",period:"any",fromDate:`${rentalYear}-01-07`,toDate:`${rentalYear}-01-10`,fromHour:23.5,toHour:8,hours:3}]},
+      cleaningPrice:2500,
+    });
+    const revisedTrip = {...shipTrip,hours:2};
+    const shipActual = await quote("siesta",revisedTrip);
+    assert.equal(shipActual.extras[0].price,2500);
+    assert.deepEqual(await quote("alta",shipTrip),peerBefore);
+    assert.notEqual(shipActual.pricingRevision,shipBefore.pricingRevision);
+    assert.equal((await call("/api/v1/estimate","POST",{slug:"siesta",selection:{...revisedTrip,hour:23.5}})).status,422);
+    assert.equal((await call("/api/v1/estimate","POST",{slug:"siesta",selection:revisedTrip,pricingRevision:shipBefore.pricingRevision})).status,409);
+    assert.equal((await call("/api/admin/vessels/siesta","PATCH",{calculatorOverrides:{cleaningPrice:-1}},version(savedShip.revision))).status,422);
+
+    await customer.clock.setFixedTime(new Date(`${rentalYear}-01-01T08:00:00Z`));
+    await customer.goto(base + "/arenda-teplohoda/siesta#estimate",{waitUntil:"domcontentloaded"});
+    await selectRentalDate(calc,date);
+    await calc.getByLabel("Начало",{exact:true}).selectOption("12");
+    await calc.getByLabel("Часов",{exact:true}).selectOption("2");
+    await calc.getByLabel("Гостей",{exact:true}).selectOption(String(revisedTrip.guests));
+    await calc.getByRole("checkbox",{name:/Уборка после рейса/}).check();
+    assert.equal(await money(calc.locator(".estimate__total strong")),shipActual.total);
+    await calc.getByRole("button",{name:"Продолжить к заявке"}).click();
+    const shipSnapshot = JSON.parse(await customer.locator('dialog.enquire-dialog input[name="estimate"]').inputValue());
+    assert.equal(shipSnapshot.pricingRevision,shipActual.pricingRevision);
+    assert.equal(shipSnapshot.expectedTotal,shipActual.total);
+
+    await restart();
+    assert.deepEqual(await quote("siesta",revisedTrip),shipActual);
+    await manager.goto(base+"/admin?boat=siesta");
+    await durationMode.selectOption("category");
+    await custom.getByLabel("Уборка после рейса, ₽ за аренду").fill("");
+    await save();
+    assert.equal((await json("/api/admin/vessels/siesta")).calculatorOverrides,null);
+    assert.deepEqual(await quote("siesta",shipTrip),shipBefore);
+    await json(shipScope,"PATCH",{inherit:true},version(category.revision));
   } finally {
     await browser.close();
   }

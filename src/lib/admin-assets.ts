@@ -4,6 +4,29 @@ import { escape } from "./admin-layout";
 
 export const uploadScript = `
 document.querySelectorAll("[data-upload], [data-copy-link]").forEach(el => { el.hidden = false; });
+const routeMapField = document.querySelector('#routes input[name="routeMap"]');
+function addMapButton(container, url) {
+  if (!routeMapField) return;
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "secondary";
+  button.textContent = "Выбрать как схему маршрута";
+  button.dataset.routeMap = url;
+  button.addEventListener("click", () => {
+    routeMapField.value = url;
+    routeMapField.dispatchEvent(new Event("input", { bubbles: true }));
+    routeMapField.dispatchEvent(new Event("change", { bubbles: true }));
+    routeMapField.focus();
+  });
+  container.append(button);
+}
+function prepareMapChoices(root) {
+  if (!routeMapField) return;
+  for (const preview of root.querySelectorAll(".asset-list [data-preview]")) {
+    addMapButton(preview.closest("li").querySelector(".asset-details"), preview.getAttribute("href"));
+  }
+}
+prepareMapChoices(document);
 let libraryRequest;
 async function loadAssetPage(href, navigation) {
   const library = document.querySelector("[data-asset-list]");
@@ -18,13 +41,14 @@ async function loadAssetPage(href, navigation) {
     const next = new DOMParser().parseFromString(await response.text(), "text/html").querySelector("[data-asset-list]");
     if (!next) throw Error();
     if (request.signal.aborted || !library.isConnected) return;
-    next.querySelectorAll("[data-copy-link], [data-delete-photo]").forEach(button => { button.hidden = false; });
+    next.querySelectorAll("[data-copy-link], [data-delete-asset]").forEach(button => { button.hidden = false; });
     const search = library.querySelector('input[name="assetQuery"]');
     const nextSearch = next.querySelector('input[name="assetQuery"]');
     const restoreSearchFocus = search && document.activeElement === search;
     if (search && nextSearch && (!navigation || navigation === "upload")) {
       nextSearch.value = search.value;
     }
+    prepareMapChoices(next);
     library.replaceWith(next);
     if (restoreSearchFocus && (!navigation || navigation === "upload")) nextSearch?.focus({ preventScroll: true });
     if (!picker && navigation === "push") history.pushState(history.state, "", href);
@@ -51,6 +75,7 @@ document.addEventListener("change", event => {
   if (!event.target.matches("[data-upload] input[type=file]")) return;
   selectionVersion++;
   const form = event.target.form;
+  form.querySelector("[data-route-map]")?.remove();
   form.querySelectorAll("[data-address]").forEach(address => { address.hidden = true; address.querySelector("input").value = ""; address.querySelector("[role=status]").textContent = ""; });
   form.querySelector("[data-upload-status]").textContent = "";
   form.querySelector("button[type=submit]").disabled = false;
@@ -99,13 +124,26 @@ document.addEventListener("click", async event => {
 const photoRemoval = document.querySelector("[data-photo-removal]");
 if (photoRemoval) {
   let photoToRemove;
-  document.querySelectorAll("[data-delete-photo]").forEach(button => { button.hidden = false; });
+  let removalKind;
+  const removalKinds = {
+    photo: { title: "Удалить фотографию?", keep: "Оставить фото", pending: "Удаляем фотографию…", error: "Не удалось удалить фотографию.", done: "Фотография удалена." },
+    video: { title: "Удалить видео?", keep: "Оставить видео", pending: "Удаляем видео…", error: "Не удалось удалить видео.", done: "Видео удалено." },
+    tour: { title: "Удалить 3D-тур?", keep: "Оставить 3D-тур", pending: "Удаляем 3D-тур…", error: "Не удалось удалить 3D-тур.", done: "3D-тур удалён." },
+  };
+  document.querySelectorAll("[data-delete-asset]").forEach(button => { button.hidden = false; });
   document.addEventListener("click", event => {
-    const control = event.target.closest("[data-delete-photo]");
+    const control = event.target.closest("[data-delete-asset]");
     if (!control) return;
-    photoToRemove = control.dataset.deletePhoto;
+    photoToRemove = control.dataset.deleteAsset;
     photoRemoval.querySelector("[data-photo-name]").textContent = control.dataset.photoName;
-    photoRemoval.querySelector("img").src = photoToRemove;
+    removalKind = removalKinds[control.dataset.assetKind];
+    if (!removalKind) return;
+    photoRemoval.querySelector("h2").textContent = removalKind.title;
+    photoRemoval.querySelector("[data-keep-photo]").textContent = removalKind.keep;
+    const image = photoRemoval.querySelector("img");
+    image.hidden = control.dataset.assetKind !== "photo";
+    if (image.hidden) image.removeAttribute("src");
+    else image.src = photoToRemove;
     photoRemoval.querySelector("[role=status]").textContent = "";
     photoRemoval.showModal();
   });
@@ -118,7 +156,7 @@ if (photoRemoval) {
     const address = photoToRemove;
     const status = photoRemoval.querySelector("[role=status]");
     confirmPhoto.disabled = keepPhoto.disabled = true;
-    status.textContent = "Удаляем фотографию…";
+    status.textContent = removalKind.pending;
     try {
       const response = await fetch("/api/admin/uploads", {
         method: "DELETE", headers: { "Content-Type": "application/json" },
@@ -126,7 +164,7 @@ if (photoRemoval) {
       });
       if (!response.ok) {
         const result = await response.json().catch(() => null);
-        status.textContent = result?.error || "Не удалось удалить фотографию.";
+        status.textContent = result?.error || removalKind.error;
         return;
       }
       const current = document.querySelector("[data-asset-list]");
@@ -135,7 +173,7 @@ if (photoRemoval) {
       const next = document.querySelector("[data-asset-list]");
       if (next) {
         const status = next.querySelector("[data-library-status]");
-        if (!status.textContent) status.textContent = "Фотография удалена.";
+        if (!status.textContent) status.textContent = removalKind.done;
         next.querySelector("h2").focus();
       }
     } catch { status.textContent = "Связь прервалась. Попробуйте ещё раз."; }
@@ -162,6 +200,7 @@ document.addEventListener("submit", async event => {
   const libraryAtStart = document.querySelector("[data-asset-list]");
   button.disabled = true;
   address.hidden = true;
+  address.querySelector("[data-route-map]")?.remove();
   address.querySelector("[role=status]").textContent = "";
   status.textContent = "Загружается…";
   try {
@@ -183,6 +222,7 @@ document.addEventListener("submit", async event => {
     address.querySelector("label span").textContent = data.type === "application/zip" ? "Веб-версия тура" : "Ссылка на файл";
     const input = address.querySelector("input");
     input.value = data.url;
+    if (data.type?.startsWith("image/")) addMapButton(address, data.url);
     const pick = address.querySelector("[data-use-asset]");
     if (pick) {
       pick.hidden = !data.type?.startsWith("image/");
@@ -219,8 +259,12 @@ function assetRow(asset: Asset, pick = false) {
     : `<a class="asset-thumb grid place-items-center w-full min-h-12 text-brand" href="${url}" target="_blank" rel="noopener">${asset.type.startsWith("video/") ? "Видео" : asset.type === "application/zip" ? "3D-тур" : "PDF"} ↗</a>`;
   if (pick) return `<li>${preview}<div class="flex flex-wrap items-center justify-between gap-2 min-w-0">
     <span class="wrap-anywhere">${escape(asset.name)}</span><button type="button" class="secondary" data-use-asset="${url}">Выбрать фото</button></div></li>`;
-  const remove = thumbnail && asset.url.startsWith("/uploads/")
-    ? `<button type="button" class="secondary asset-remove" hidden data-delete-photo="${url}" data-photo-name="${escape(asset.name)}" aria-label="Удалить фото · ${escape(asset.name)}">Удалить фото</button>` : "";
+  const kind = thumbnail && asset.url.startsWith("/uploads/") ? "photo"
+    : asset.type.startsWith("video/") && asset.url.startsWith("/uploads/") ? "video"
+    : asset.type === "application/zip" && asset.url.startsWith("/tour-assets/") ? "tour" : undefined;
+  const label = kind === "photo" ? "Удалить фото" : kind === "video" ? "Удалить видео" : "Удалить 3D-тур";
+  const remove = kind
+    ? `<button type="button" class="secondary asset-remove" hidden data-delete-asset="${url}" data-asset-kind="${kind}" data-photo-name="${escape(asset.name)}" aria-label="${label} · ${escape(asset.name)}">${label}</button>` : "";
   return `<li>${preview}<div class="asset-details min-w-0">${fileLink(asset.name, asset.url)}${asset.tourDesktopUrl ? fileLink("Приложение Windows", asset.tourDesktopUrl) : ""}${asset.tourDesktopArchiveUrl ? fileLink("Архив для компьютера", asset.tourDesktopArchiveUrl) : ""}${remove}</div></li>`;
 }
 

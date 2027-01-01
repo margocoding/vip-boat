@@ -2,7 +2,7 @@ import { cache } from "react";
 import { createHash } from "node:crypto";
 import { z } from "zod";
 import type { FleetSection, RentalVessel } from "@/data/rental";
-import { defaultCalculator, riverboatMinHours, type CalculatorConfig } from "./estimate";
+import { applyVesselCalculatorOverrides, defaultCalculator, riverboatMinHours, type CalculatorConfig } from "./estimate";
 import { legacyServiceFees, pricingSchema } from "./admin-schema";
 import { Conflict, record, saveRecord } from "./store";
 
@@ -71,13 +71,15 @@ export const calculatorFor = cache(async (section: FleetSection) => {
   return { ...active(config), revision };
 });
 
-export async function calculatorForVessel(vessel: Pick<RentalVessel, "section" | "price" | "rentalRates">) {
-  const config = await calculatorFor(vessel.section);
-  if (!vessel.rentalRates) return config;
-  const rentalRates = vessel.rentalRates;
-  const signature = JSON.stringify([vessel.section, config.revision, vessel.price, rentalRates]);
+export async function calculatorForVessel(vessel: Pick<RentalVessel, "section" | "price" | "rentalRates" | "calculatorOverrides">) {
+  if (!vessel.calculatorOverrides && !vessel.rentalRates) return calculatorFor(vessel.section);
+  const { config, revision: baseRevision } = effective((await readBook()).book, vessel.section);
+  const rentalRates = vessel.rentalRates ?? undefined;
+  const overrides = vessel.calculatorOverrides;
+  const resolved = active(applyVesselCalculatorOverrides(config, overrides));
+  const signature = JSON.stringify([vessel.section, baseRevision, vessel.price, rentalRates, ...(overrides ? [overrides] : [])]);
   const revision = 2 ** 48 + createHash("sha256").update(signature).digest().readUIntBE(0, 6);
-  return { ...config, rentalRates, revision };
+  return { ...resolved, ...(rentalRates ? { rentalRates } : {}), revision };
 }
 
 function view(book: PricingBook, section?: FleetSection, publicOnly = false) {

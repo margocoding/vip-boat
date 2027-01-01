@@ -1,7 +1,7 @@
 import { serviceEditor, parseServices } from "./admin-calculators";
-import { type ExtraService, type MinHoursRule } from "./estimate";
+import { type ExtraService, type MinHoursRule, type VesselCalculatorOverrides } from "./estimate";
 import { categoryRates, type VesselRates } from "./vessel-rates";
-import { minHoursEditor, parseMinHoursRules, parseVesselRates, vesselRatesEditor } from "./admin-vessel-rates";
+import { minHoursEditor, parseMinHoursRules, parseVesselCalculator, parseVesselRates, vesselCalculatorEditor, vesselRatesEditor } from "./admin-vessel-rates";
 import { documents, isEditorialSection } from "@/data/editorial";
 import { fleetSections } from "@/data/rental";
 import { saleCategories } from "@/data/site";
@@ -468,6 +468,8 @@ export function renderFields(
   const formSections = (sections[group] ?? []).map((s) => {
     const help = group === "vessels" && s.fields[0].key === "photos"
       ? '<p class="photo-order-hint" data-photo-order-help hidden>Перетащите фото за миниатюру или воспользуйтесь стрелками.</p>'
+      : group === "routes" && s.fields.some(f => f.key === "routeMap")
+      ? '<p>В разделе «Загрузка и ссылки на файлы» выберите изображение как схему маршрута или вставьте ссылку в поле схемы. После сохранения вкладка появится даже без видео. Дублировать схему в фотографиях не нужно.</p>'
       : "";
     const body = help + '<div class="fields">' + s.fields.map(control).join("") + "</div>";
     return editorGroup(s.fields[0].key.replaceAll(".", "-"), s.title, body);
@@ -485,7 +487,10 @@ export function renderFields(
       descriptionBlocks: row.descriptionBlocks as VesselDescriptionBlock[],
       deckPlans: row.deckPlans as VesselDeckPlan[],
     };
-    formSections.splice(2, 0, vesselRatesEditor(row.rentalRates as VesselRates | null | undefined, categoryRates(), draft));
+    formSections.splice(2, 0,
+      vesselRatesEditor(row.rentalRates as VesselRates | null | undefined, categoryRates(), draft),
+      vesselCalculatorEditor(row.calculatorOverrides as VesselCalculatorOverrides | null | undefined, draft),
+    );
     formSections.push(
       editorGroup("tags", "Фильтры каталога", vesselTags(row, draft), 'class="tags"'),
       ...vesselEditors(vessel, draft, invalid),
@@ -582,6 +587,7 @@ export function parseFields(group: Resource, form: URLSearchParams) {
   }
   if (group === "vessels") {
     if (form.has("rateMode")) output.rentalRates = parseVesselRates(form);
+    if (form.has("vesselCalculatorEditor")) output.calculatorOverrides = parseVesselCalculator(form);
     const { photos, interiorPhotos, tour } = output;
     delete output.photos;
     delete output.interiorPhotos;

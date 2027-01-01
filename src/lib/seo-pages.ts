@@ -12,7 +12,7 @@ import { archiveMonth, articlePath, type NewsCategory } from "@/data/news";
 import { newsText } from "@/i18n/news";
 import { isPublishedNews, newsEdition, newsRecord, newsRows, newsRubrics, newsSummary, publishedNews } from "./news";
 
-export const origin = new URL(process.env.VIP_BOAT_SITE_URL || "https://rentmarine.ru");
+export const origin = new URL(process.env.VIP_BOAT_SITE_URL || "https://vip-boat.ru");
 
 export type PageInfo = {
   name: string; description: string; type?: string; image?: string; price?: number;
